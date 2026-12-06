@@ -1,0 +1,86 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
+
+const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
+
+test('a freeze locks color, can be renewed, then automatically thaws and resumes cycling', () => {
+    const round = new HexRound(7, 1, 0, () => 0);
+    const tile = round.tiles[0];
+    round.freeze(0, 0);
+    round.tick(3000);
+    assert.equal(tile.color, 0);
+    assert.notEqual(round.tiles[1].color, 0);
+    round.freeze(0, 3000);
+    assert.equal(round.tick(6499), false);
+    assert.equal(round.tick(6500), true);
+    assert.equal(tile.frozenUntil, 0);
+    round.tick(8000);
+    assert.equal(tile.color, 1);
+});
+
+test('a clear needs all required positions frozen in the correct colors at once', () => {
+    const run = newRun();
+    assert.equal(run.tap(0, 100), true);
+    assert.equal(run.tap(0, 200), true);
+    assert.deepEqual(run.round.targets, [{ index: 0, color: 0 }, { index: 1, color: 0 }]);
+    assert.equal(run.tap(0, 300), false);
+    assert.equal(run.tap(2, 400), false);
+    assert.equal(run.multiplier, 1);
+    assert.equal(run.tap(1, 500), true);
+    assert.equal(run.score, 20);
+    assert.equal(run.deadline, 20500);
+    run.tick(1500);
+    assert.equal(run.tap(0, 1500), false);
+    assert.equal(run.tap(1, 1500), false);
+    assert.equal(run.clears, 3);
+});
+
+test('combos cap at x5; every fifth clear awards inventory and score 55 expands the board', () => {
+    const run = newRun();
+    for (let i = 1; i <= 6; i++) {
+        for (const t of run.round.targets) run.tap(t.index, i * 100);
+        assert.equal(run.multiplier, Math.min(i, 5));
+    }
+    assert.equal(run.score, 100);
+    assert.deepEqual(run.inventory, { time: 1, skip: 4, thaw: 15 });
+    for (const score of [54, 55]) {
+        run.score = score;
+        run.startRound(700);
+        assert.deepEqual(run.round.rows, score < 55 ? [2, 3, 2] : [3, 4, 5, 4, 3]);
+        assert.equal(run.round.tiles.length, score < 55 ? 7 : 19);
+    }
+});
+
+test('speed cutoff uses elapsed round time, not remaining time', () => {
+    for (const [elapsed, multiplier] of [[10000, 2], [10001, 1]]) {
+        const run = newRun();
+        run.tap(0, 0);
+        run.inventory.time++;
+        run.use('time', 100);
+        run.tick(elapsed);
+        run.round.targets[0].color = run.round.tiles[0].color;
+        assert.equal(run.tap(0, elapsed), true);
+        assert.equal(run.multiplier, multiplier);
+    }
+});
+
+test('only usable boosters spend stock; skips do not score and expired sessions reject input', () => {
+    const run = newRun();
+    assert.equal(run.use('time', 0), false);
+    assert.equal(run.use('thaw', 0), false);
+    run.tap(1, 50);
+    run.tap(2, 51);
+    assert.equal(run.use('thaw', 100), true);
+    assert.ok(run.round.tiles.every(tile => !tile.frozenUntil));
+    assert.equal(run.use('skip', 200), true);
+    assert.equal(run.score, 0);
+    assert.equal(run.deadline, 20200);
+    run.inventory.time++;
+    assert.equal(run.use('time', 20199), true);
+    assert.equal(run.deadline, 20200 + RULES.bonusTime);
+    assert.equal(run.tap(0, run.deadline), false);
+    assert.equal(run.running, false);
+    assert.equal(run.use('skip', run.deadline), false);
+    assert.deepEqual(run.inventory, { time: 0, skip: 2, thaw: 13 });
+});

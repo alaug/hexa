@@ -1,469 +1,321 @@
-/**
- * Hexa - A Simple Hexagonal Puzzle Game
- * Single Page Application
- */
+const $ = selector => document.querySelector(selector);
+const $$ = selector => [...document.querySelectorAll(selector)];
+const SYMBOLS = ['+', '=', '~', '#', '*'];
+const THEMES = [
+    ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE', '#DF438E'],
+    ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E', '#9267BC'],
+    ['#6B9370', '#B5D4A1', '#A8CEE2', '#D4C89E', '#BB7098'],
+    ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA']
+];
+const EMPTY_STATS = { gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0 };
+const PROMPTS = [
+    'Tap and freeze three hexagons.',
+    'Freeze some hexagons and let them thaw.',
+    'Freeze the hexagon that matches the small hexagon.',
+    'Freeze the hexagon when it matches the small hexagon.',
+    'Freeze and re-freeze hexagons until you match the small hexagons.'
+];
 
-class HexaApp {
-    constructor() {
-        this.currentScreen = 'home';
-        this.screens = {};
-        this.selectedTheme = 0;
-        this.init();
-    }
-
-    init() {
-        // Cache screen elements
-        document.querySelectorAll('.screen').forEach(screen => {
-            const id = screen.id.replace('-screen', '');
-            this.screens[id] = screen;
-        });
-
-        // Setup navigation
-        this.setupNavigation();
-
-        // Load saved stats
-        this.loadStats();
-
-        // Load saved theme
-        this.loadTheme();
-
-        console.log('Hexa App initialized');
-    }
-
-    loadTheme() {
-        const savedTheme = localStorage.getItem('hexaTheme');
-        if (savedTheme !== null) {
-            this.selectTheme(parseInt(savedTheme));
-        }
-    }
-
-    setupNavigation() {
-        // Menu items navigation
-        document.querySelectorAll('.menu-item').forEach(item => {
-            item.addEventListener('click', () => {
-                const targetScreen = item.dataset.screen;
-                if (targetScreen) {
-                    this.navigateTo(targetScreen);
-                }
-            });
-        });
-
-        // Back buttons
-        document.querySelectorAll('.back-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetScreen = btn.dataset.screen;
-                if (targetScreen) {
-                    this.navigateTo(targetScreen);
-                }
-            });
-        });
-
-        // More screen tabs
-        document.querySelectorAll('.more-tab').forEach(tab => {
-            tab.addEventListener('click', () => {
-                this.switchMoreTab(tab.dataset.tab);
-            });
-        });
-
-        // Theme options
-        document.querySelectorAll('.theme-option').forEach(option => {
-            option.addEventListener('click', () => {
-                this.selectTheme(parseInt(option.dataset.theme));
-            });
-        });
-
-        // Handle browser back button
-        window.addEventListener('popstate', (event) => {
-            if (event.state && event.state.screen) {
-                this.navigateTo(event.state.screen, false);
-            } else {
-                this.navigateTo('home', false);
-            }
-        });
-
-        // Set initial state
-        history.replaceState({ screen: 'home' }, '', '');
-    }
-
-    switchMoreTab(tabName) {
-        // Update tab buttons
-        document.querySelectorAll('.more-tab').forEach(tab => {
-            tab.classList.toggle('active', tab.dataset.tab === tabName);
-        });
-
-        // Update tab content
-        document.querySelectorAll('.tab-content').forEach(content => {
-            const isSettings = content.id === 'settings-tab' && tabName === 'settings';
-            const isAbout = content.id === 'about-tab' && tabName === 'about';
-            content.classList.toggle('active', isSettings || isAbout);
-        });
-    }
-
-    selectTheme(themeIndex) {
-        this.selectedTheme = themeIndex;
-
-        // Update theme options UI
-        document.querySelectorAll('.theme-option').forEach((option, index) => {
-            const isSelected = index === themeIndex;
-            option.classList.toggle('selected', isSelected);
-            option.querySelector('.theme-radio').classList.toggle('selected', isSelected);
-        });
-
-        // Save theme preference
-        localStorage.setItem('hexaTheme', themeIndex);
-
-        // Update game colors based on theme
-        this.updateGameColors();
-    }
-
-    updateGameColors() {
-        const themes = [
-            ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE'], // Theme 0 - Default
-            ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E'], // Theme 1
-            ['#6B9370', '#B5D4A1', '#A8CEE2', '#D4C89E'], // Theme 2
-            ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D']  // Theme 3
-        ];
-
-        const colorNames = ['orange', 'green', 'blue', 'purple'];
-        const themeColors = themes[this.selectedTheme] || themes[0];
-
-        // Update CSS variables for game colors
-        const root = document.documentElement;
-        colorNames.forEach((name, index) => {
-            root.style.setProperty(`--hex-${name}`, themeColors[index]);
-        });
-
-        // If game state exists, update the color mapping
-        if (this.gameState) {
-            this.gameState.themeColors = themeColors;
-        }
-    }
-
-    navigateTo(screenName, pushState = true) {
-        // Hide current screen
-        if (this.screens[this.currentScreen]) {
-            this.screens[this.currentScreen].classList.remove('active');
-        }
-
-        // Show target screen
-        if (this.screens[screenName]) {
-            this.screens[screenName].classList.add('active');
-            this.currentScreen = screenName;
-
-            // Update browser history
-            if (pushState) {
-                history.pushState({ screen: screenName }, '', `#${screenName}`);
-            }
-
-            // Trigger screen-specific initialization
-            this.onScreenEnter(screenName);
-        }
-    }
-
-    onScreenEnter(screenName) {
-        switch (screenName) {
-            case 'stats':
-                this.updateStatsDisplay();
-                break;
-            case 'play':
-                this.initGame();
-                break;
-            case 'tutorial':
-                // Could animate tutorial steps here
-                break;
-        }
-    }
-
-    // ==================
-    // GAME LOGIC
-    // ==================
-
-    initGame() {
-        this.gameState = {
-            time: 18,
-            score: 0,
-            targetPattern: [],
-            currentPattern: [],
-            powerUps: {
-                time: 5,
-                skips: 5,
-                thaws: 0
-            },
-            colors: ['orange', 'green', 'blue', 'purple'],
-            isRunning: true
-        };
-
-        // Clear any existing timer
-        if (this.gameTimer) {
-            clearInterval(this.gameTimer);
-        }
-
-        // Setup game board click handlers
-        this.setupGameBoard();
-
-        // Setup power-up handlers
-        this.setupPowerUps();
-
-        // Generate first pattern
-        this.generateNewPattern();
-
-        // Start timer
-        this.startGameTimer();
-
-        // Update display
-        this.updateGameDisplay();
-    }
-
-    setupGameBoard() {
-        const hexCells = document.querySelectorAll('.hex-cell');
-        hexCells.forEach(cell => {
-            // Remove old listeners by cloning
-            const newCell = cell.cloneNode(true);
-            cell.parentNode.replaceChild(newCell, cell);
-            
-            newCell.addEventListener('click', () => {
-                if (!this.gameState.isRunning) return;
-                
-                const index = parseInt(newCell.dataset.index);
-                this.handleHexClick(index, newCell);
-            });
-        });
-    }
-
-    setupPowerUps() {
-        const powerUps = document.querySelectorAll('.power-up');
-        powerUps.forEach(pu => {
-            const newPu = pu.cloneNode(true);
-            pu.parentNode.replaceChild(newPu, pu);
-            
-            newPu.addEventListener('click', () => {
-                const type = newPu.dataset.type;
-                this.usePowerUp(type);
-            });
-        });
-    }
-
-    generateNewPattern() {
-        // Pick a random hex to be the target (0-6)
-        const targetIndex = Math.floor(Math.random() * 7);
-        this.gameState.targetPattern = targetIndex;
-
-        // Randomize board colors
-        const hexCells = document.querySelectorAll('.hex-cell');
-        hexCells.forEach(cell => {
-            const randomColor = this.gameState.colors[Math.floor(Math.random() * this.gameState.colors.length)];
-            cell.dataset.color = randomColor;
-            cell.classList.remove('selected', 'frozen');
-        });
-
-        // Update pattern indicator
-        this.updatePatternIndicator();
-    }
-
-    updatePatternIndicator() {
-        // Reset all pattern hexes
-        for (let i = 0; i < 7; i++) {
-            const patternHex = document.getElementById(`pattern-${i}`);
-            if (patternHex) {
-                patternHex.classList.remove('active');
-                patternHex.setAttribute('fill', 'none');
-                patternHex.setAttribute('stroke', '#333');
-            }
-        }
-
-        // Highlight the target hex
-        const targetHex = document.getElementById(`pattern-${this.gameState.targetPattern}`);
-        if (targetHex) {
-            targetHex.classList.add('active');
-            targetHex.setAttribute('fill', '#29ABE2');
-            targetHex.setAttribute('stroke', '#29ABE2');
-        }
-    }
-
-    handleHexClick(index, cell) {
-        // Check if this is the correct hex
-        if (index === this.gameState.targetPattern) {
-            // Correct!
-            this.gameState.score += 10;
-            this.gameState.time += 2; // Bonus time for correct answer
-            
-            // Visual feedback
-            cell.classList.add('selected');
-            setTimeout(() => {
-                this.generateNewPattern();
-            }, 200);
-        } else {
-            // Wrong - lose time
-            this.gameState.time -= 2;
-            
-            // Visual feedback - shake
-            cell.style.animation = 'shake 0.3s ease';
-            setTimeout(() => {
-                cell.style.animation = '';
-            }, 300);
-
-            if (this.gameState.time <= 0) {
-                this.endGame();
-            }
-        }
-
-        this.updateGameDisplay();
-    }
-
-    startGameTimer() {
-        this.gameTimer = setInterval(() => {
-            if (this.gameState.isRunning && this.gameState.time > 0) {
-                this.gameState.time--;
-                this.updateGameDisplay();
-
-                if (this.gameState.time <= 0) {
-                    this.endGame();
-                }
-            }
-        }, 1000);
-    }
-
-    usePowerUp(type) {
-        switch (type) {
-            case 'time':
-                if (this.gameState.powerUps.time > 0) {
-                    this.gameState.powerUps.time--;
-                    this.gameState.time += 10;
-                    this.updateGameDisplay();
-                }
-                break;
-            case 'skip':
-                if (this.gameState.powerUps.skips > 0) {
-                    this.gameState.powerUps.skips--;
-                    this.generateNewPattern();
-                    this.updateGameDisplay();
-                }
-                break;
-            case 'thaw':
-                if (this.gameState.powerUps.thaws > 0) {
-                    this.gameState.powerUps.thaws--;
-                    // Thaw removes frozen state from all hexes
-                    document.querySelectorAll('.hex-cell.frozen').forEach(cell => {
-                        cell.classList.remove('frozen');
-                    });
-                    this.updateGameDisplay();
-                }
-                break;
-        }
-    }
-
-    updateGameDisplay() {
-        document.getElementById('game-time').textContent = this.gameState.time;
-        document.getElementById('game-score').textContent = this.gameState.score;
-        document.getElementById('power-time').textContent = this.gameState.powerUps.time;
-        document.getElementById('power-skips').textContent = this.gameState.powerUps.skips;
-        document.getElementById('power-thaws').textContent = this.gameState.powerUps.thaws;
-
-        // Update power-up disabled states
-        document.querySelectorAll('.power-up').forEach(pu => {
-            const type = pu.dataset.type;
-            const count = type === 'time' ? this.gameState.powerUps.time :
-                          type === 'skip' ? this.gameState.powerUps.skips :
-                          this.gameState.powerUps.thaws;
-            pu.classList.toggle('disabled', count === 0);
-        });
-    }
-
-    endGame() {
-        this.gameState.isRunning = false;
-        clearInterval(this.gameTimer);
-
-        // Record stats
-        this.recordGameEnd(this.gameState.score, this.gameState.score > 0);
-
-        // Show game over
-        setTimeout(() => {
-            alert(`Game Over!\n\nFinal Score: ${this.gameState.score}\n\nTap the back button to return home.`);
-        }, 100);
-    }
-
-    // Stats Management
-    loadStats() {
-        const defaultStats = {
-            gamesPlayed: 0,
-            highScore: 0,
-            totalScore: 0,
-            wins: 0,
-            bestTime: null,
-            currentStreak: 0
-        };
-
-        const savedStats = localStorage.getItem('hexaStats');
-        this.stats = savedStats ? JSON.parse(savedStats) : defaultStats;
-    }
-
-    saveStats() {
-        localStorage.setItem('hexaStats', JSON.stringify(this.stats));
-    }
-
-    updateStatsDisplay() {
-        const statCards = document.querySelectorAll('.stat-card');
-        
-        const statsData = [
-            this.stats.gamesPlayed,
-            this.stats.highScore,
-            this.stats.totalScore,
-            this.stats.gamesPlayed > 0 
-                ? Math.round((this.stats.wins / this.stats.gamesPlayed) * 100) + '%' 
-                : '0%',
-            this.stats.bestTime 
-                ? this.formatTime(this.stats.bestTime) 
-                : '--:--',
-            this.stats.currentStreak
-        ];
-
-        statCards.forEach((card, index) => {
-            const valueEl = card.querySelector('.stat-value');
-            if (valueEl && statsData[index] !== undefined) {
-                valueEl.textContent = statsData[index];
-            }
-        });
-    }
-
-    formatTime(seconds) {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-    }
-
-    // Game stats update methods (for future game implementation)
-    recordGameEnd(score, won, timeInSeconds = null) {
-        this.stats.gamesPlayed++;
-        this.stats.totalScore += score;
-        
-        if (score > this.stats.highScore) {
-            this.stats.highScore = score;
-        }
-        
-        if (won) {
-            this.stats.wins++;
-            this.stats.currentStreak++;
-            
-            if (timeInSeconds && (!this.stats.bestTime || timeInSeconds < this.stats.bestTime)) {
-                this.stats.bestTime = timeInSeconds;
-            }
-        } else {
-            this.stats.currentStreak = 0;
-        }
-        
-        this.saveStats();
+function readStored(key, defaults) {
+    try {
+        const data = JSON.parse(localStorage.getItem(key));
+        return typeof defaults === 'object' ? { ...defaults, ...data } : data ?? defaults;
+    } catch (error) {
+        console.warn(`Cannot load ${key}; using defaults.`, error);
+        return typeof defaults === 'object' ? { ...defaults } : defaults;
     }
 }
 
-// Initialize the app when DOM is ready
-document.addEventListener('DOMContentLoaded', () => {
-    window.hexaApp = new HexaApp();
-});
-
-// Handle initial hash navigation
-window.addEventListener('load', () => {
-    const hash = window.location.hash.replace('#', '');
-    if (hash && hash !== 'home' && window.hexaApp.screens[hash]) {
-        window.hexaApp.navigateTo(hash, false);
+function save(key, data) {
+    try {
+        localStorage.setItem(key, JSON.stringify(data));
+    } catch (error) {
+        console.warn(`Cannot persist ${key} in this browser.`, error);
     }
-});
+}
+
+function setText(element, text) {
+    if (element.textContent !== String(text)) element.textContent = text;
+}
+
+// Both grids use the same row order so position i always maps to position i.
+class BoardView {
+    constructor(screen, round) {
+        this.round = round;
+        this.cells = [];
+        for (const mini of [false, true]) {
+            const grid = screen.querySelector(mini ? '.pattern-indicator' : '.game-board');
+            grid.replaceChildren();
+            grid.hidden = mini && !round.targets.length;
+            grid.classList.toggle('expanded', round.tiles.length === 19);
+            let index = 0;
+            for (const length of round.rows) {
+                const row = document.createElement('div');
+                row.className = 'tile-row';
+                for (let col = 0; col < length; col++, index++) {
+                    const cell = document.createElement(mini ? 'span' : 'button');
+                    cell.className = 'tile';
+                    cell.append(document.createElement('span'));
+                    row.append(cell);
+                    if (mini) {
+                        const target = round.targets.find(t => t.index === index);
+                        if (target) this.paint(cell, target.color);
+                    } else {
+                        cell.dataset.index = index;
+                        this.cells.push(cell);
+                    }
+                }
+                grid.append(row);
+            }
+            if (mini) {
+                grid.setAttribute('role', 'img');
+                grid.setAttribute('aria-label', 'Target: ' + round.targets.map(t =>
+                    `tile ${t.index + 1}, ${HEX_COLORS[t.color]} (${SYMBOLS[t.color]})`).join('; '));
+            }
+        }
+        this.update();
+    }
+
+    paint(cell, color) {
+        const name = HEX_COLORS[color];
+        cell.dataset.color = name;
+        cell.firstChild.textContent = SYMBOLS[color];
+        cell.style.setProperty('--tile-color', `var(--hex-${name})`);
+    }
+
+    update() {
+        this.round.tiles.forEach(({ color, frozenUntil }, i) => {
+            const cell = this.cells[i];
+            if (cell.dataset.color !== HEX_COLORS[color]) {
+                const previous = cell.dataset.color;
+                this.paint(cell, color);
+                cell.setAttribute('aria-label', `Tile ${i + 1}, ${HEX_COLORS[color]} (${SYMBOLS[color]})`);
+                if (previous) {
+                    cell.style.setProperty('--previous', `var(--hex-${previous})`);
+                    cell.classList.add('wiping');
+                }
+            }
+            const frozen = Boolean(frozenUntil);
+            if (frozen) cell.classList.remove('wiping');
+            if (cell.getAttribute('aria-pressed') !== String(frozen)) cell.setAttribute('aria-pressed', frozen);
+        });
+    }
+}
+
+class HexaApp {
+    constructor() {
+        this.stats = readStored('hexaStats', EMPTY_STATS);
+        this.inventory = readStored('hexaInventory', STARTING_INVENTORY);
+        this.settings = readStored('hexaSettings', { symbols: false, sound: false });
+        this.bindControls();
+        this.applyTheme(Number(readStored('hexaTheme', 0)));
+        this.applySettings();
+        this.navigateTo(location.hash.slice(1), false);
+        history.replaceState({ screen: this.currentScreen }, '');
+    }
+
+    bindControls() {
+        $$('[data-screen]').forEach(btn => {
+            if (btn.classList.contains('back-btn')) btn.setAttribute('aria-label', 'Back to Home');
+            btn.onclick = () => this.navigateTo(btn.dataset.screen);
+        });
+        window.onpopstate = () => this.navigateTo(location.hash.slice(1), false);
+        $$('.more-tab').forEach(tab => tab.onclick = () => {
+            $$('.more-tab').forEach(t => t.classList.toggle('active', t === tab));
+            $$('.tab-content').forEach(t => t.classList.toggle('active', t.id === `${tab.dataset.tab}-tab`));
+        });
+        $$('.theme-option').forEach((option, i) => {
+            const swatch = document.createElement('div');
+            swatch.className = 'theme-color';
+            swatch.style.background = THEMES[i][4];
+            option.querySelector('.theme-preview').append(swatch);
+            option.onclick = () => {
+                this.applyTheme(i);
+                save('hexaTheme', i);
+            };
+        });
+        for (const key of ['symbols', 'sound']) {
+            $(`#${key}`).onchange = event => {
+                this.settings[key] = event.target.checked;
+                this.applySettings();
+                save('hexaSettings', this.settings);
+                if (key === 'sound') this.beep();
+            };
+        }
+        $('#reset-stats').onclick = () => {
+            if (confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
+                this.stats = { ...EMPTY_STATS };
+                save('hexaStats', this.stats);
+            }
+        };
+        $$('.game-board').forEach(grid => {
+            grid.onclick = event => {
+                const cell = event.target.closest('button[data-index]');
+                if (cell) this.tap(Number(cell.dataset.index));
+            };
+            grid.onanimationend = event => {
+                if (event.animationName === 'tile-wipe') event.target.classList.remove('wiping');
+            };
+        });
+        $$('.power-up').forEach(btn => btn.onclick = () => {
+            const now = performance.now();
+            if (this.run?.use(btn.dataset.type, now)) {
+                this.stats.powerUpsUsed++;
+                this.saveProgress();
+                this.beep();
+            }
+            this.refresh(now);
+        });
+        $('#play-again').onclick = () => this.navigateTo('play', false);
+        $('#tutorial-again').onclick = () => this.navigateTo('tutorial', false);
+    }
+
+    applyTheme(index) {
+        const theme = THEMES[index] || THEMES[0];
+        HEX_COLORS.forEach((name, i) => document.documentElement.style.setProperty(`--hex-${name}`, theme[i]));
+        $$('.theme-option').forEach((option, i) => {
+            option.classList.toggle('selected', i === index);
+            option.querySelector('.theme-radio').classList.toggle('selected', i === index);
+        });
+    }
+
+    applySettings() {
+        document.body.classList.toggle('symbols', this.settings.symbols);
+        for (const key of ['sound', 'symbols']) $(`#${key}`).checked = this.settings[key];
+    }
+
+    beep(clear = false) {
+        if (!this.settings.sound || !window.AudioContext) return;
+        this.audio ||= new AudioContext();
+        const oscillator = this.audio.createOscillator();
+        const gain = this.audio.createGain();
+        const now = this.audio.currentTime;
+        oscillator.frequency.value = clear ? 660 : 330;
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        oscillator.connect(gain).connect(this.audio.destination);
+        oscillator.start(now);
+        oscillator.stop(now + 0.1);
+    }
+
+    navigateTo(name, push = true) {
+        const screen = document.getElementById(`${name}-screen`) || $('#home-screen');
+        clearInterval(this.clock);
+        this.run = this.lesson = this.view = null;
+        this.screen = screen;
+        this.currentScreen = screen.id.replace('-screen', '');
+        $$('.screen').forEach(item => {
+            item.classList.toggle('active', item === screen);
+            item.inert = item !== screen;
+        });
+        if (push) history.pushState({ screen: this.currentScreen }, '', `#${this.currentScreen}`);
+        const now = performance.now();
+        if (this.currentScreen === 'stats') {
+            const s = this.stats;
+            const values = [s.gamesPlayed, s.highScore, s.roundsCleared, `x${s.highestMultiplier}`, s.powerUpsUsed];
+            $$('.stat-card .stat-value').forEach((el, i) => setText(el, values[i]));
+        } else if (this.currentScreen === 'play' || this.currentScreen === 'tutorial') {
+            if (this.currentScreen === 'play') {
+                this.run = new HexRun(now, this.inventory);
+                this.stats.gamesPlayed++;
+                save('hexaStats', this.stats);
+                $('#game-result').hidden = true;
+                screen.querySelector('.game-board').hidden = false;
+            } else {
+                this.startLesson(1, now);
+            }
+            this.refresh(now);
+            this.clock = setInterval(() => this.refresh(performance.now()), 80);
+        }
+    }
+
+    saveProgress() {
+        save('hexaStats', this.stats);
+        save('hexaInventory', this.inventory);
+    }
+
+    startLesson(step, now) {
+        const done = step === 6;
+        $('#tutorial-again').hidden = !done;
+        this.screen.classList.toggle('complete', done);
+        setText($('#tutorial-prompt'), PROMPTS[step - 1] || '');
+        const grid = this.screen.querySelector('.game-board');
+        grid.inert = done;
+        if (done) {
+            this.lesson = null;
+            clearInterval(this.clock);
+            this.screen.querySelector('.pattern-indicator').hidden = true;
+            $('#tutorial-again').focus();
+            return;
+        }
+        const round = new HexRound(7, step < 3 ? 0 : step === 5 ? 2 : 1, now);
+        if (step === 3 || step === 4) {
+            const { index, color } = round.targets[0];
+            round.tiles[index].color = step === 3 ? color : (color + 4) % 5;
+        }
+        this.lesson = { step, round, practiced: new Set() };
+    }
+
+    tap(index) {
+        const now = performance.now();
+        if (this.run) {
+            const cleared = this.run.tap(index, now);
+            if (cleared) {
+                this.stats.roundsCleared++;
+                this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
+                this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
+                this.saveProgress();
+            }
+            if (this.run.running) this.beep(cleared);
+        } else if (this.lesson) {
+            const { step, round, practiced } = this.lesson;
+            this.refresh(now);
+            if (step !== this.lesson.step) return;
+            round.freeze(index, now);
+            practiced.add(index);
+            this.beep();
+            if ((step === 1 && practiced.size === 3) || round.matches(now)) this.startLesson(step + 1, now);
+        }
+        this.refresh(now);
+    }
+
+    refresh(now) {
+        let round;
+        if (this.run) {
+            const run = this.run;
+            run.tick(now);
+            const seconds = Math.max(0, Math.ceil((run.deadline - now) / 1000));
+            setText($('#game-time'), seconds);
+            $('#game-time').classList.toggle('urgent', seconds <= 5);
+            setText($('#game-score'), run.score);
+            setText($('#game-combo'), `x${run.multiplier}`);
+            for (const btn of $$('.power-up')) {
+                const type = btn.dataset.type;
+                setText(btn.querySelector('.power-count'), this.inventory[type]);
+                btn.disabled = !run.running || !this.inventory[type] ||
+                    (type === 'thaw' && !run.round.tiles.some(tile => tile.frozenUntil));
+            }
+            if (!run.running) {
+                clearInterval(this.clock);
+                this.screen.querySelector('.game-board').hidden = true;
+                this.screen.querySelector('.pattern-indicator').hidden = true;
+                $('#game-result').hidden = false;
+                setText($('#final-score'), `Final score: ${run.score}`);
+                $('#play-again').focus();
+                return;
+            }
+            round = run.round;
+        } else if (this.lesson) {
+            const { step } = this.lesson;
+            const thawed = this.lesson.round.tick(now, step >= 4);
+            if (step === 2 && thawed) this.startLesson(3, now);
+            round = this.lesson.round;
+        } else {
+            return;
+        }
+        if (this.view?.round !== round) this.view = new BoardView(this.screen, round);
+        else this.view.update();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => { window.hexaApp = new HexaApp(); });

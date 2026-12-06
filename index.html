@@ -60,18 +60,18 @@
                 </div>
                 
                 <nav class="menu">
-                    <div class="menu-item" data-screen="play">
+                    <button class="menu-item" data-screen="play">
                         <span>Play</span>
-                    </div>
-                    <div class="menu-item" data-screen="stats">
+                    </button>
+                    <button class="menu-item" data-screen="stats">
                         <span>Stats</span>
-                    </div>
-                    <div class="menu-item" data-screen="tutorial">
+                    </button>
+                    <button class="menu-item" data-screen="tutorial">
                         <span>Tutorial</span>
-                    </div>
-                    <div class="menu-item" data-screen="more">
+                    </button>
+                    <button class="menu-item" data-screen="more">
                         <span>More</span>
-                    </div>
+                    </button>
                 </nav>
             </div>
 
@@ -86,64 +86,41 @@
                     </button>
                     <div class="game-stat">
                         <span class="stat-label">Time</span>
-                        <span class="stat-value" id="game-time">18</span>
+                        <span class="stat-value" id="game-time">20</span>
                     </div>
-                    <div class="pattern-indicator">
-                        <svg viewBox="0 0 100 100" width="80" height="80">
-                            <!-- Pattern hexagons - 7 hex flower pattern -->
-                            <polygon id="pattern-0" class="pattern-hex" points="50,8 62,15 62,29 50,36 38,29 38,15" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-1" class="pattern-hex" points="68,22 80,29 80,43 68,50 56,43 56,29" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-2" class="pattern-hex" points="68,50 80,57 80,71 68,78 56,71 56,57" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-3" class="pattern-hex" points="50,64 62,71 62,85 50,92 38,85 38,71" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-4" class="pattern-hex" points="32,50 44,57 44,71 32,78 20,71 20,57" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-5" class="pattern-hex" points="32,22 44,29 44,43 32,50 20,43 20,29" fill="none" stroke="#333" stroke-width="1.5"/>
-                            <polygon id="pattern-6" class="pattern-hex" points="50,36 62,43 62,57 50,64 38,57 38,43" fill="none" stroke="#333" stroke-width="1.5"/>
-                        </svg>
-                    </div>
+                    <div class="pattern-indicator"></div>
                     <div class="game-stat">
                         <span class="stat-label">Score</span>
                         <span class="stat-value" id="game-score">0</span>
+                        <small id="game-combo">x1</small>
                     </div>
                 </div>
 
                 <!-- Game Board -->
                 <div class="game-board-container">
-                    <div class="game-board">
-                        <!-- Row 1: 2 hexagons -->
-                        <div class="hex-row">
-                            <div class="hex-cell" data-index="0" data-color="orange"></div>
-                            <div class="hex-cell" data-index="1" data-color="green"></div>
-                        </div>
-                        <!-- Row 2: 3 hexagons -->
-                        <div class="hex-row">
-                            <div class="hex-cell" data-index="2" data-color="green"></div>
-                            <div class="hex-cell" data-index="3" data-color="orange"></div>
-                            <div class="hex-cell" data-index="4" data-color="blue"></div>
-                        </div>
-                        <!-- Row 3: 2 hexagons -->
-                        <div class="hex-row">
-                            <div class="hex-cell" data-index="5" data-color="purple"></div>
-                            <div class="hex-cell" data-index="6" data-color="purple"></div>
-                        </div>
+                    <div class="game-board"></div>
+                    <div id="game-result" hidden>
+                        <h2>Time's up!</h2><p id="final-score" role="status"></p>
+                        <button id="play-again">Play again</button>
                     </div>
                 </div>
 
                 <!-- Game Footer with Power-ups -->
                 <div class="game-footer">
-                    <div class="power-up" data-type="time">
+                    <button class="power-up" data-type="time">
                         <span class="power-label">+Time</span>
-                        <span class="power-count" id="power-time">5</span>
-                    </div>
+                        <span class="power-count">0</span>
+                    </button>
                     <div class="power-divider"></div>
-                    <div class="power-up" data-type="skip">
+                    <button class="power-up" data-type="skip">
                         <span class="power-label">Skips</span>
-                        <span class="power-count" id="power-skips">5</span>
-                    </div>
+                        <span class="power-count">3</span>
+                    </button>
                     <div class="power-divider"></div>
-                    <div class="power-up" data-type="thaw">
+                    <button class="power-up" data-type="thaw">
                         <span class="power-label">Thaws</span>
-                        <span class="power-count" id="power-thaws">0</span>
-                    </div>
+                        <span class="power-count">14</span>
+                    </button>
                 </div>
             </div>
 
@@ -169,19 +146,15 @@
                         </div>
                         <div class="stat-card">
                             <div class="stat-value">0</div>
-                            <div class="stat-label">Total Score</div>
+                            <div class="stat-label">Rounds Cleared</div>
                         </div>
                         <div class="stat-card">
-                            <div class="stat-value">0%</div>
-                            <div class="stat-label">Win Rate</div>
-                        </div>
-                        <div class="stat-card wide">
-                            <div class="stat-value">--:--</div>
-                            <div class="stat-label">Best Time</div>
+                            <div class="stat-value">x1</div>
+                            <div class="stat-label">Highest Multiplier</div>
                         </div>
                         <div class="stat-card wide">
                             <div class="stat-value">0</div>
-                            <div class="stat-label">Current Streak</div>
+                            <div class="stat-label">Power-Ups Used</div>
                         </div>
                     </div>
                 </div>
@@ -198,43 +171,11 @@
                     <h2>Tutorial</h2>
                 </header>
                 <div class="screen-content">
-                    <div class="tutorial-container">
-                        <div class="tutorial-step">
-                            <div class="step-number">1</div>
-                            <div class="step-content">
-                                <h3>Understand the Grid</h3>
-                                <p>Hexa is played on a hexagonal grid. Each cell connects to six neighboring cells.</p>
-                                <div class="tutorial-visual">
-                                    <svg viewBox="0 0 150 130" width="150" height="130">
-                                        <polygon points="75,10 110,30 110,70 75,90 40,70 40,30" fill="#2a9d8f" opacity="0.3" stroke="#2a9d8f" stroke-width="2"/>
-                                        <polygon points="40,70 75,90 75,130 40,130 5,110 5,70" fill="#2a9d8f" opacity="0.2" stroke="#2a9d8f" stroke-width="2"/>
-                                        <polygon points="110,70 145,90 145,130 110,130 75,110 75,70" fill="#2a9d8f" opacity="0.2" stroke="#2a9d8f" stroke-width="2"/>
-                                    </svg>
-                                </div>
-                            </div>
-                        </div>
-                        <div class="tutorial-step">
-                            <div class="step-number">2</div>
-                            <div class="step-content">
-                                <h3>Place Your Pieces</h3>
-                                <p>Drag and drop hexagonal pieces onto the grid. Pieces must fit within the board boundaries.</p>
-                            </div>
-                        </div>
-                        <div class="tutorial-step">
-                            <div class="step-number">3</div>
-                            <div class="step-content">
-                                <h3>Clear Lines</h3>
-                                <p>Complete full lines in any of the three directions to clear them and score points.</p>
-                            </div>
-                        </div>
-                        <div class="tutorial-step">
-                            <div class="step-number">4</div>
-                            <div class="step-content">
-                                <h3>Keep Playing</h3>
-                                <p>The game ends when you can no longer place any pieces. Try to achieve the highest score!</p>
-                            </div>
-                        </div>
-                    </div>
+                    <p id="tutorial-prompt" role="status"></p>
+                    <div class="pattern-indicator"></div>
+                    <div class="game-board"></div>
+                    <button id="tutorial-again" hidden>Again?</button>
+                    <p class="booster-guide">In Play, +Time adds 10 seconds, Skips starts a fresh round, and Thaws releases all frozen tiles.</p>
                 </div>
             </div>
 
@@ -257,6 +198,11 @@
 
                     <!-- Settings Tab Content -->
                     <div id="settings-tab" class="tab-content active">
+                        <div class="game-settings">
+                            <label><input id="symbols" type="checkbox"> Show color symbols</label>
+                            <label><input id="sound" type="checkbox"> Sound effects</label>
+                            <button id="reset-stats">Reset stats</button>
+                        </div>
                         <div class="settings-section">
                             <h3 class="section-title">theme</h3>
                             <div class="theme-options">
@@ -321,6 +267,7 @@
             </div>
         </div>
     </div>
+    <script src="game.js"></script>
     <script src="app.js"></script>
 </body>
 </html>

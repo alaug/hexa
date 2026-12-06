@@ -1,0 +1,128 @@
+# **Business Requirements Document: Hexa (Web Edition)**
+
+# **1\. Document Overview**
+
+* **Project Name:** Hexa (Web Edition)  
+* **Source Reference:** Mobile gameplay recording (`IMG_0865.MOV`)  
+* **Document Purpose:** Define the business, functional, UI/UX, and technical requirements to produce a browser-playable version of the mobile puzzle game **Hexa**.  
+* **Target Platform:** Desktop and mobile web browsers (zero-install, responsive web application).
+
+# **2\. Executive Summary & Business Objectives**
+
+Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players race against a 20-second round timer to match a target hexagon position and color on a dynamic board whose tiles periodically morph colors. As players clear rounds consecutively, they build score multipliers and unlock a larger playfield.
+
+**Primary Business Objectives:**
+
+* **Cross-Platform Web Accessibility:** Deliver the full Hexa experience in modern desktop and mobile web browsers without app store downloads.  
+* **Faithful Visual & Mechanical Parity:** Replicate the clean minimalist aesthetic, smooth diagonal color-wipe tile transitions, 7-to-19 hexagon board expansion, and power-up mechanics observed in `IMG_0865.MOV`.  
+* **High Replayability & Engagement:** Support fast, low-friction 20-second round loops, combo multipliers, and persistent local player statistics.
+
+# **3\. Project Scope**
+
+## **In Scope (Phase 1 — MVP Web Release)**
+
+* Home screen with branding and navigation (`Play`, `Stats`, `Tutorial`, `More`).  
+* Core gameplay loop: 7-hexagon starting grid expanding to a 19-hexagon grid, 5-color palette, diagonal color-wipe transitions, and target-indicator mini-grid.  
+* 20-second per-round countdown timer, score tracking, and combo multipliers (`x2`, `x3`, etc.).  
+* Three interactive power-ups in the bottom bar: `+Time`, `Skips`, and `Thaws`.  
+* Supporting screens: `Stats`, `Tutorial`, and `More` (settings/about).  
+* Responsive layout and dual input support (touch gestures for mobile browsers, mouse/pointer clicks for desktop browsers).  
+* Client-side persistence (`localStorage` / IndexedDB) for high scores, stats, and power-up inventory.
+
+## **Out of Scope (Phase 1\)**
+
+* Native iOS/Android app store packaging.  
+* Real-money in-app purchases (IAP) or ad-network integration (can be scoped in a future monetization phase).  
+* Server-side user accounts, global leaderboards, or real-time multiplayer.
+
+# **4\. Functional Requirements**
+
+## **FR-1: Home & Navigation Screen**
+
+* **Visual Identity:** Light off-white background (`#F5F5F5` / `#FAFAFA`) accented with subtle decorative clusters of small mint/teal (`#A8D5CE`) hexagons in the corners/margins.  
+* **Logo & Title:** Minimalist hexagon icon (thin dark outline with subtle geometric shading) paired with the title **Hexa** in a clean, thin sans-serif typeface.  
+* **Main Menu:** Centered vertical list of four navigation items:  
+  1. `Play` — Launches a new game session immediately.  
+  2. `Stats` — Opens player performance history.  
+  3. `Tutorial` — Opens instructions on game rules and power-ups.  
+  4. `More` — Opens settings (audio, accessibility) and app info.
+
+## **FR-2: Game Board, Grid Progression & Visual Palette**
+
+* **Tile Geometry:** Pointy-top hexagons arranged in a symmetric hexagonal cluster.  
+* **Grid Progression:**  
+  * **Tier 1 (Standard Board):** 7 hexagons arranged in a 2–3–2 row layout (radius 1).  
+  * **Tier 2 (Expanded Board):** Expands to 19 hexagons arranged in a 3–4–5–4–3 row layout (radius 2\) upon reaching the progression threshold (observed at Score 55 in `IMG_0865.MOV`).  
+* **Color Palette:** Five distinct, high-contrast flat colors:  
+  1. Orange / Amber  
+  2. Sky Blue / Cyan  
+  3. Periwinkle / Lavender Blue  
+  4. Lime Green  
+  5. Magenta / Hot Pink  
+* **Dynamic Color Transitions:** Individual hexagon tiles periodically transition from one color to another via a smooth diagonal wipe animation, requiring players to time their taps or adapt to shifting board states.
+
+## **FR-3: Core Gameplay Loop & Target Matching**
+
+* **Top-Center Target Indicator:** A miniature wireframe replica of the active board (7-hex or 19-hex) highlighting one or more target hexagon positions and required colors for the current round.  
+* **Tap-to-Freeze Mechanic:** Tapping (mobile) or clicking (desktop) a hexagon tile temporarily **freezes** it (indicated by a distinct blue/gray outer border), locking its current color and pausing its diagonal color-wipe transitions.  
+* **Automatic Thawing:** Frozen hexagons remain locked for a limited duration before automatically **thawing** (losing their outer border and resuming regular diagonal color-wipe transitions).  
+* **Target Matching & Round Resolution:** Players must freeze (and re-freeze as needed) the corresponding main-board hexagons when their colors match the miniature target(s) simultaneously. Achieving this simultaneous match completes the round, increments the score, resets the round timer to `20` seconds, and generates the next target set.
+
+## **FR-4: Timer, Scoring & Combo Multipliers**
+
+* **Round Timer (`Time`):** Positioned top-left. Starts at `20` seconds at the beginning of each round and counts down in 1-second increments. Completing a round resets the timer to `20`. Reaching `0` ends the session (unless extended with `+Time`).  
+* **Score & Multipliers (`Score`):** Positioned top-right, starting at `0`. Consecutive fast/accurate round clears activate and escalate a combo multiplier (`x2`, `x3`, etc.) displayed directly beneath the score. Missing/failing or timing out resets the multiplier to `x1`.
+
+## **FR-5: Power-Ups / Boosters (Bottom Action Bar)**
+
+A fixed 3-column bar at the bottom of the gameplay screen separated by thin vertical dividers, each displaying its label and current inventory count:
+
+* **`+Time`** (observed starting at `0`): Adds bonus seconds to the active round timer.  
+* **`Skips`** (observed starting at `3`): Skips the current target/round and advances to a new target without ending the run.  
+* **`Thaws`** (observed starting at `14`): Unfreezes/unlocks frozen hexagon tiles (observed decrementing from 14 to 13 upon use).
+
+## **FR-6: Supporting Screens**
+
+* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, and Power-Ups Used.  
+* **`More`:** Houses sound/SFX toggles, colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, and version/credits.
+
+### **FR-6.1: Interactive Tutorial Experience**
+
+Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive mode on a 7-hexagon board without timer pressure:
+
+* **Header & Navigation:** Top navigation bar containing a `<` back button on the top-left (returning to the Home screen) and centered **Tutorial** title.  
+* **Interactive 6-Step Progression (7-Hexagon Board, No Timer):**  
+  1. **Step 1 — Basic Freezing:** Displays prompt `"Tap and freeze three hexagons."` Player taps any 3 hexagons on the 7-hex board to practice the freeze mechanic.  
+  2. **Step 2 — Thawing Behavior:** Displays prompt `"Freeze some hexagons and let them thaw."` Player freezes tiles and observes them automatically thawing after a short duration.  
+  3. **Step 3 — Static Target Matching:** Displays prompt `"Freeze the hexagon that matches the small hexagon."` The miniature 7-hex target indicator appears above the board highlighting 1 hexagon position and color; player freezes the matching position/color on the main board.  
+  4. **Step 4 — Timed Color Matching:** Displays prompt `"Freeze the hexagon when it matches the small hexagon."` Player waits for the target tile's diagonal color-wipe transition to reach the specified color, then freezes it.  
+  5. **Step 5 — Multi-Hexagon Freeze & Re-Freeze:** Displays prompt `"Freeze and re-freeze hexagons until you match the small hexagons."` The miniature indicator highlights multiple target hexagons (e.g., 2 hexagons); player must freeze and re-freeze tiles before they thaw so that all targets match simultaneously.  
+  6. **Step 6 — Completion & Replay:** Main board tiles fade out and centered text `"Again?"` appears beneath the header. Tapping `"Again?"` restarts the tutorial from Step 1; tapping the `<` back button returns to the Home screen.  
+* **Web Browser Adaptation:** Seamless support for touch taps and mouse clicks across all tutorial steps, with clear hover and active focus states on `"Again?"` and the `<` button.
+
+# **5\. Non-Functional Requirements (Web Browser Target)**
+
+| Category | Requirement |
+| :---- | :---- |
+| **Browser Support** | Latest 2 major versions of Google Chrome, Apple Safari (macOS & iOS), Mozilla Firefox, and Microsoft Edge. |
+| **Responsiveness & Input** | Fluidly adapts from mobile portrait viewports (`320px–430px` wide) to desktop screens (centered mobile-style playfield with clean whitespace). Supports unified Pointer Events (touch and mouse) with `touch-action: manipulation` to prevent accidental double-tap zoom or text selection. |
+| **Performance** | Smooth 60 FPS rendering for diagonal color-wipe animations and board expansion using HTML5 Canvas, SVG, or WebGL. Initial page load under 2 seconds (\< 2 MB total bundle). |
+| **State Persistence** | Save high scores, stats, settings, and power-up balances locally via `localStorage` or IndexedDB. |
+| **Accessibility** | Optional colorblind/pattern-overlay mode for the 5 tile colors, keyboard navigation for menus, and clear visual feedback for timer urgency and frozen tiles. |
+
+# **6\. Open Design Questions (To Be Finalized in Functional Spec)**
+
+The following mechanics require confirmation and design tuning during implementation:
+
+2. **Thaw Duration & Power-Up Interaction:** What is the exact automatic thaw timer (in seconds/milliseconds), and what is the exact function of the `Thaws` power-up relative to automatic thawing (e.g., instant thaw override or unfreezing specific hazard tiles)?  
+3. **Scoring & Multiplier Formula:** What is the exact base-point calculation per round, and what speed/streak thresholds trigger `x2`, `x3`, and higher multipliers?  
+4. **Grid Expansion Thresholds:** Does the 7-to-19 hexagon expansion trigger strictly at Score 55 or after a fixed number of rounds, and is there a third expansion tier (e.g., 37 hexagons)?  
+5. **Power-Up Replenishment:** How do players earn additional `+Time`, `Skips`, and `Thaws` (e.g., milestone rewards, daily bonuses, or starting grants)?
+
+## Web implementation tuning defaults
+
+* Unfrozen tiles cycle through all five colors every 1.5 seconds, with staggered starts. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
+* The first two clears require one target each; subsequent rounds require two simultaneous matches. A new round uses the 19-tile board at scores of 55 or more. There is no third tier.
+* A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.
+* First-time inventory is 0 +Time, 3 Skips, and 14 Thaws. +Time adds 10 seconds; Skip starts a new 20-second round without points; Thaw releases all frozen tiles and is not spent on an empty board. Every fifth clear in one run grants one of each booster. Balances carry over between runs.
+* Games Played counts starts (including abandoned runs). Clears, score records, and booster usage are saved as they happen. Tutorial practice never spends inventory or changes stats.
