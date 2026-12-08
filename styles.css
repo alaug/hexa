@@ -71,6 +71,13 @@ body {
     right: calc(50% - 150px);
 }
 
+.cluster-top-right polygon,
+.cluster-bottom-left polygon {
+    stroke: #8ecfc6;
+    stroke-width: 2px;
+    stroke-linejoin: round;
+}
+
 /* Screens */
 .screen {
     position: absolute;
