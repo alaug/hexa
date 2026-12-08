@@ -919,7 +919,7 @@ body {
     .tile[aria-pressed="true"] { --rim: 5px; }
     .tile.entering {
         pointer-events: none;
-        animation: tile-enter 180ms ease-out var(--entrance-delay) both;
+        animation: tile-enter var(--entrance-duration, 180ms) ease-out var(--entrance-delay) both;
     }
     @keyframes tile-enter {
         from { opacity: 0; }
