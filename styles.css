@@ -933,8 +933,6 @@ body {
     .power-up:disabled { opacity: .45; cursor: default; }
     #game-result, #tutorial-screen .screen-content { text-align: center; }
     #game-result p, #tutorial-prompt { margin: 1em 0; }
-    #tutorial-screen .screen-header { justify-content: center; }
-    #tutorial-screen .back-btn { position: absolute; left: 12px; }
     #tutorial-screen .pattern-indicator { margin: 16px auto; }
     #tutorial-screen .game-board { margin: 28px auto; transition: opacity .25s; }
     #tutorial-screen.complete .game-board { opacity: 0; pointer-events: none; }
