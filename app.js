@@ -76,7 +76,8 @@ class BoardView {
                 grid.append(row);
             }
             if (animateEntrance || expanding) {
-                this.animateExpansion(positions, animateEntrance && !mini ? 225 : 180);
+                const initialBoardEntrance = animateEntrance && !mini;
+                this.animateExpansion(positions, initialBoardEntrance ? 225 : 180, initialBoardEntrance ? 100 : 0);
             }
             if (mini) {
                 grid.setAttribute('role', 'img');
@@ -87,7 +88,7 @@ class BoardView {
         this.update();
     }
 
-    animateExpansion(positions, duration) {
+    animateExpansion(positions, duration, initialDelay = 0) {
         const topRight = positions.reduce((best, position) =>
             position.y < best.y || (position.y === best.y && position.x > best.x) ? position : best);
         const startAngle = Math.atan2(topRight.y, topRight.x);
@@ -103,7 +104,7 @@ class BoardView {
         order.filter(Boolean).forEach(({ cell }, index) => {
             cell.classList.add('entering');
             cell.style.setProperty('--entrance-duration', `${duration}ms`);
-            cell.style.setProperty('--entrance-delay', `${index * 45}ms`);
+            cell.style.setProperty('--entrance-delay', `${initialDelay + index * 45}ms`);
         });
     }
 
