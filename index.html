@@ -77,13 +77,17 @@
 
             <!-- Play Screen -->
             <div id="play-screen" class="screen">
-                <!-- Game Header -->
-                <div class="game-header">
-                    <button class="back-btn game-back" data-screen="home">
+                <header class="screen-header">
+                    <button class="back-btn" data-screen="home">
                         <svg viewBox="0 0 24 24" width="24" height="24">
                             <path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
                         </svg>
                     </button>
+                    <h2>Play</h2>
+                </header>
+
+                <!-- Game Header -->
+                <div class="game-header">
                     <div class="game-stat">
                         <span class="stat-label">Time</span>
                         <span class="stat-value" id="game-time">20</span>
@@ -187,7 +191,7 @@
                             <path fill="currentColor" d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/>
                         </svg>
                     </button>
-                    <h2>MORE</h2>
+                    <h2>More</h2>
                 </header>
                 <div class="screen-content">
                     <!-- Tabs -->
@@ -198,11 +202,6 @@
 
                     <!-- Settings Tab Content -->
                     <div id="settings-tab" class="tab-content active">
-                        <div class="game-settings">
-                            <label><input id="symbols" type="checkbox"> Show color symbols</label>
-                            <label><input id="sound" type="checkbox"> Sound effects</label>
-                            <button id="reset-stats">Reset stats</button>
-                        </div>
                         <div class="settings-section">
                             <h3 class="section-title">theme</h3>
                             <div class="theme-options">
@@ -244,6 +243,11 @@
                                 </div>
                             </div>
                         </div>
+                        <div class="game-settings">
+                            <label><input id="symbols" type="checkbox"> Show color symbols</label>
+                            <label><input id="sound" type="checkbox"> Sound effects</label>
+                            <button id="reset-stats">Reset stats</button>
+                        </div>
                     </div>
 
                     <!-- About Tab Content -->
@@ -259,7 +263,7 @@
                             </div>
                             <div class="about-item">
                                 <span class="about-label">version:</span>
-                                <span class="about-value">1.2026.12.06</span>
+                                <span class="about-value">1.2026.12.08</span>
                             </div>
                         </div>
                     </div>
