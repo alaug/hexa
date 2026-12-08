@@ -288,7 +288,9 @@ class HexaApp {
             setText($('#game-time'), seconds);
             $('#game-time').classList.toggle('urgent', seconds <= 5);
             setText($('#game-score'), run.score);
-            setText($('#game-combo'), `x${run.multiplier}`);
+            const combo = $('#game-combo');
+            setText(combo, `x${run.multiplier}`);
+            combo.hidden = run.multiplier === 1;
             for (const btn of $$('.power-up')) {
                 const type = btn.dataset.type;
                 setText(btn.querySelector('.power-count'), this.inventory[type]);
