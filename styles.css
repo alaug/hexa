@@ -910,13 +910,21 @@ body {
     }
     .tile.wiping::after {
         background: var(--previous);
-        animation: tile-wipe 440ms ease-out forwards;
+        animation: tile-wipe 330ms ease-out forwards;
     }
     @keyframes tile-wipe {
         from { clip-path: polygon(0 0, 200% 0, 0 200%); }
         to { clip-path: polygon(0 0, 0 0, 0 0); }
     }
     .tile[aria-pressed="true"] { --rim: 5px; }
+    .tile.entering {
+        pointer-events: none;
+        animation: tile-enter 180ms ease-out var(--entrance-delay) both;
+    }
+    @keyframes tile-enter {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
     .tile:focus-visible { --rim: 5px; background: #17202a; }
     .tile:hover::before { filter: brightness(.96); }
     .pattern-indicator .tile { --rim: 1px; cursor: default; }
@@ -958,4 +966,5 @@ body {
     #tutorial-again:hover, #play-again:hover { background: #eef7f6; }
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
+        .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
     }

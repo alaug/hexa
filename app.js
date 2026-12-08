@@ -45,11 +45,14 @@ class BoardView {
         this.cells = [];
         for (const mini of [false, true]) {
             const grid = screen.querySelector(mini ? '.pattern-indicator' : '.game-board');
+            const expanded = round.tiles.length === 19;
+            const expanding = expanded && !grid.classList.contains('expanded');
             grid.replaceChildren();
             grid.hidden = mini && !round.targets.length;
-            grid.classList.toggle('expanded', round.tiles.length === 19);
+            grid.classList.toggle('expanded', expanded);
             let index = 0;
-            for (const length of round.rows) {
+            const positions = [];
+            for (const [rowIndex, length] of round.rows.entries()) {
                 const row = document.createElement('div');
                 row.className = 'tile-row';
                 for (let col = 0; col < length; col++, index++) {
@@ -57,6 +60,11 @@ class BoardView {
                     cell.className = 'tile';
                     cell.append(document.createElement('span'));
                     row.append(cell);
+                    positions.push({
+                        cell,
+                        x: col - (length - 1) / 2,
+                        y: rowIndex - (round.rows.length - 1) / 2
+                    });
                     if (mini) {
                         const target = round.targets.find(t => t.index === index);
                         if (target) this.paint(cell, target.color);
@@ -67,6 +75,7 @@ class BoardView {
                 }
                 grid.append(row);
             }
+            if (expanding) this.animateExpansion(positions);
             if (mini) {
                 grid.setAttribute('role', 'img');
                 grid.setAttribute('aria-label', 'Target: ' + round.targets.map(t =>
@@ -74,6 +83,25 @@ class BoardView {
             }
         }
         this.update();
+    }
+
+    animateExpansion(positions) {
+        const topRight = positions.reduce((best, position) =>
+            position.y < best.y || (position.y === best.y && position.x > best.x) ? position : best);
+        const startAngle = Math.atan2(topRight.y, topRight.x);
+        const clockwise = positions
+            .filter(position => position !== topRight && (position.x || position.y))
+            .sort((a, b) => {
+                const angleA = (Math.atan2(a.y, a.x) - startAngle + Math.PI * 2) % (Math.PI * 2);
+                const angleB = (Math.atan2(b.y, b.x) - startAngle + Math.PI * 2) % (Math.PI * 2);
+                return angleA - angleB;
+            });
+        const center = positions.find(position => !position.x && !position.y);
+        const order = [topRight, ...clockwise, center];
+        order.filter(Boolean).forEach(({ cell }, index) => {
+            cell.classList.add('entering');
+            cell.style.setProperty('--entrance-delay', `${index * 45}ms`);
+        });
     }
 
     paint(cell, color) {
@@ -155,6 +183,7 @@ class HexaApp {
             };
             grid.onanimationend = event => {
                 if (event.animationName === 'tile-wipe') event.target.classList.remove('wiping');
+                if (event.animationName === 'tile-enter') event.target.classList.remove('entering');
             };
         });
         $$('.power-up').forEach(btn => btn.onclick = () => {
