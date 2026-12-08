@@ -903,7 +903,7 @@ body {
     }
     .tile.wiping::after {
         background: var(--previous);
-        animation: tile-wipe 220ms ease-out forwards;
+        animation: tile-wipe 440ms ease-out forwards;
     }
     @keyframes tile-wipe {
         from { clip-path: polygon(0 0, 200% 0, 0 200%); }
