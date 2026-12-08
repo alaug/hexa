@@ -40,7 +40,7 @@ function setText(element, text) {
 
 // Both grids use the same row order so position i always maps to position i.
 class BoardView {
-    constructor(screen, round) {
+    constructor(screen, round, animateEntrance = false) {
         this.round = round;
         this.cells = [];
         for (const mini of [false, true]) {
@@ -75,7 +75,7 @@ class BoardView {
                 }
                 grid.append(row);
             }
-            if (expanding) this.animateExpansion(positions);
+            if (animateEntrance || expanding) this.animateExpansion(positions);
             if (mini) {
                 grid.setAttribute('role', 'img');
                 grid.setAttribute('aria-label', 'Target: ' + round.targets.map(t =>
@@ -344,7 +344,10 @@ class HexaApp {
         } else {
             return;
         }
-        if (this.view?.round !== round) this.view = new BoardView(this.screen, round);
+        if (this.view?.round !== round) {
+            const enteringPlayScreen = this.currentScreen === 'play' && !this.view;
+            this.view = new BoardView(this.screen, round, enteringPlayScreen);
+        }
         else this.view.update();
     }
 }
