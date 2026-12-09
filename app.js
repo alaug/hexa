@@ -77,7 +77,7 @@ class BoardView {
             }
             if (animateEntrance || expanding) {
                 const initialBoardEntrance = animateEntrance && !mini;
-                this.animateExpansion(positions, initialBoardEntrance ? 225 : 180, initialBoardEntrance ? 100 : 0);
+                this.animateExpansion(positions, initialBoardEntrance ? 425 : 420, initialBoardEntrance ? 300 : 0);
             }
             if (mini) {
                 grid.setAttribute('role', 'img');
@@ -104,7 +104,7 @@ class BoardView {
         order.filter(Boolean).forEach(({ cell }, index) => {
             cell.classList.add('entering');
             cell.style.setProperty('--entrance-duration', `${duration}ms`);
-            cell.style.setProperty('--entrance-delay', `${initialDelay + index * 45}ms`);
+            cell.style.setProperty('--entrance-delay', `${initialDelay + index * 95}ms`);
         });
     }
 
@@ -139,6 +139,7 @@ class HexaApp {
         this.stats = readStored('hexaStats', EMPTY_STATS);
         this.inventory = readStored('hexaInventory', STARTING_INVENTORY);
         this.settings = readStored('hexaSettings', { symbols: false, sound: false });
+        this.clusterWipes = new WeakMap();
         this.bindControls();
         this.applyTheme(Number(readStored('hexaTheme', 0)));
         this.applySettings();
@@ -234,6 +235,7 @@ class HexaApp {
     navigateTo(name, push = true) {
         const screen = document.getElementById(`${name}-screen`) || $('#home-screen');
         clearInterval(this.clock);
+        this.stopHomeClusterAnimation();
         this.run = this.lesson = this.view = null;
         this.screen = screen;
         this.currentScreen = screen.id.replace('-screen', '');
@@ -242,6 +244,7 @@ class HexaApp {
             item.inert = item !== screen;
         });
         if (push) history.pushState({ screen: this.currentScreen }, '', `#${this.currentScreen}`);
+        if (this.currentScreen === 'home') this.startHomeClusterAnimation();
         const now = performance.now();
         if (this.currentScreen === 'stats') {
             const s = this.stats;
@@ -265,6 +268,57 @@ class HexaApp {
     saveProgress() {
         save('hexaStats', this.stats);
         save('hexaInventory', this.inventory);
+    }
+
+    startHomeClusterAnimation() {
+        const polygons = $$('.hex-cluster polygon');
+        if (!polygons.length) return;
+
+        polygons.forEach(polygon => {
+            const original = polygon.getAttribute('fill');
+            polygon.dataset.originalColor = original;
+            polygon.dataset.currentColor = original;
+        });
+
+        clearInterval(this.homeClusterTimer);
+        this.homeClusterTimer = setInterval(() => {
+            const polygon = polygons[Math.floor(Math.random() * polygons.length)];
+            const previous = polygon.dataset.currentColor;
+            const original = polygon.dataset.originalColor;
+            const background = getComputedStyle(document.documentElement).getPropertyValue('--background').trim() || '#ffffff';
+            const target = previous.toLowerCase() === background.toLowerCase() ? original : background;
+
+            const existing = this.clusterWipes.get(polygon);
+            if (existing) existing.remove();
+
+            polygon.setAttribute('fill', target);
+            polygon.dataset.currentColor = target;
+
+            const overlay = polygon.cloneNode(false);
+            overlay.removeAttribute('data-original-color');
+            overlay.removeAttribute('data-current-color');
+            overlay.setAttribute('fill', previous);
+            overlay.classList.add('hex-wipe-overlay');
+            polygon.after(overlay);
+            this.clusterWipes.set(polygon, overlay);
+            overlay.onanimationend = event => {
+                if (event.animationName === 'tile-wipe') {
+                    overlay.remove();
+                    if (this.clusterWipes.get(polygon) === overlay) this.clusterWipes.delete(polygon);
+                }
+            };
+        }, 300);
+    }
+
+    stopHomeClusterAnimation() {
+        clearInterval(this.homeClusterTimer);
+        this.homeClusterTimer = null;
+        $$('.hex-wipe-overlay').forEach(overlay => overlay.remove());
+        $$('.hex-cluster polygon').forEach(polygon => {
+            const original = polygon.dataset.originalColor || polygon.getAttribute('fill');
+            polygon.setAttribute('fill', original);
+            polygon.dataset.currentColor = original;
+        });
     }
 
     startLesson(step, now) {

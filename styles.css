@@ -71,11 +71,13 @@ body {
     right: calc(50% - 150px);
 }
 
-.cluster-top-right polygon,
-.cluster-bottom-left polygon {
-    stroke: #8ecfc6;
-    stroke-width: 2px;
-    stroke-linejoin: round;
+.hex-cluster polygon {
+    stroke: none;
+}
+
+.hex-wipe-overlay {
+    pointer-events: none;
+    animation: tile-wipe 330ms ease-out forwards;
 }
 
 /* Screens */
@@ -113,6 +115,7 @@ body {
     align-items: center;
     gap: 10px;
     margin-top: cacl(20px - 10vh);
+    margin-bottom: 60px;
 }
 
 .hex-icon {
@@ -835,7 +838,7 @@ body {
     }
     
     .logo-container {
-        margin-bottom: 50px;
+        margin-bottom: 60px;
     }
 
     .hex-cell {
@@ -967,4 +970,5 @@ body {
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
+        .hex-wipe-overlay { animation-duration: 1ms; }
     }
