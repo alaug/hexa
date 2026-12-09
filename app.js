@@ -130,6 +130,10 @@ class BoardView {
             const frozen = Boolean(frozenUntil);
             if (frozen) cell.classList.remove('wiping');
             if (cell.getAttribute('aria-pressed') !== String(frozen)) cell.setAttribute('aria-pressed', frozen);
+            const freezeOpacity = frozen
+                ? Math.max(0, Math.min(1, (frozenUntil - performance.now()) / RULES.freeze))
+                : 0;
+            cell.style.setProperty('--freeze-opacity', freezeOpacity.toFixed(3));
         });
     }
 }

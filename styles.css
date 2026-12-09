@@ -893,6 +893,7 @@ body {
     .tile {
         --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
         --rim: 0px;
+        --freeze-opacity: 0;
         position: relative;
         display: grid;
         place-items: center;
@@ -900,7 +901,7 @@ body {
         height: calc(var(--w) * 1.1547);
         clip-path: var(--hex);
         border: 0;
-        background: #425a73;
+        background: rgba(66, 90, 115, var(--freeze-opacity));
         color: #111;
         cursor: pointer;
     }
@@ -928,9 +929,10 @@ body {
         from { opacity: 0; }
         to { opacity: 1; }
     }
-    .tile:focus-visible { --rim: 5px; background: #17202a; }
+    .tile:focus-visible { outline: none; }
+    .tile[aria-pressed="true"]:focus-visible { --rim: 5px; }
     .tile:hover::before { filter: brightness(.96); }
-    .pattern-indicator .tile { --rim: 1px; cursor: default; }
+    .pattern-indicator .tile { --rim: 0px; cursor: default; }
     .tile > span { display: none; }
     .symbols .tile > span {
         display: block;
