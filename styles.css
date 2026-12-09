@@ -921,6 +921,7 @@ body {
         to { clip-path: polygon(0 0, 0 0, 0 0); }
     }
     .tile[aria-pressed="true"] { --rim: 5px; }
+    .tile:not([aria-pressed="true"]) { --rim: 0px; }
     .tile.entering {
         pointer-events: none;
         animation: tile-enter var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
