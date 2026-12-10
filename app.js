@@ -240,6 +240,7 @@ class HexaApp {
         const screen = document.getElementById(`${name}-screen`) || $('#home-screen');
         clearInterval(this.clock);
         this.stopHomeClusterAnimation();
+        $$('.confetti-burst').forEach(el => el.remove());
         this.run = this.lesson = this.view = null;
         this.screen = screen;
         this.currentScreen = screen.id.replace('-screen', '');
@@ -347,11 +348,54 @@ class HexaApp {
         this.lesson = { step, round, practiced: new Set() };
     }
 
+    burstConfetti(round, now) {
+        if (!this.view) return;
+        const frozenCells = round.tiles
+            .map((tile, i) => (tile.frozenUntil > now ? this.view.cells[i] : null))
+            .filter(Boolean);
+        if (!frozenCells.length) return;
+
+        const burst = document.createElement('div');
+        burst.className = 'confetti-burst';
+        burst.setAttribute('aria-hidden', 'true');
+        const piecesPerTile = 16;
+
+        for (const cell of frozenCells) {
+            const rect = cell.getBoundingClientRect();
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            for (let k = 0; k < piecesPerTile; k++) {
+                const piece = document.createElement('span');
+                piece.className = 'confetti-piece';
+                const angle = ((k + Math.random() * 0.7) / piecesPerTile) * Math.PI * 2;
+                const dist = rect.width * (0.55 + Math.random() * 0.65);
+                const startX = cx + (Math.random() - 0.5) * rect.width * 0.35;
+                const startY = cy + (Math.random() - 0.5) * rect.height * 0.35;
+                const color = HEX_COLORS[Math.floor(Math.random() * HEX_COLORS.length)];
+                const rot = (Math.random() < 0.5 ? -1 : 1) * (160 + Math.random() * 200);
+                piece.style.left = `${startX.toFixed(1)}px`;
+                piece.style.top = `${startY.toFixed(1)}px`;
+                piece.style.setProperty('--dx', `${(Math.cos(angle) * dist).toFixed(1)}px`);
+                piece.style.setProperty('--dy', `${(Math.sin(angle) * dist).toFixed(1)}px`);
+                piece.style.setProperty('--rot', `${rot.toFixed(0)}deg`);
+                piece.style.setProperty('--cw', `${(5 + Math.random() * 4).toFixed(1)}px`);
+                piece.style.setProperty('--ch', `${(3 + Math.random() * 3).toFixed(1)}px`);
+                piece.style.setProperty('--confetti-color', `var(--hex-${color})`);
+                burst.append(piece);
+            }
+        }
+
+        document.body.append(burst);
+        setTimeout(() => burst.remove(), 220);
+    }
+
     tap(index) {
         const now = performance.now();
         if (this.run) {
+            const prevRound = this.run.round;
             const cleared = this.run.tap(index, now);
             if (cleared) {
+                this.burstConfetti(prevRound, now);
                 this.stats.roundsCleared++;
                 this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
@@ -365,7 +409,9 @@ class HexaApp {
             round.freeze(index, now);
             practiced.add(index);
             this.beep();
-            if ((step === 1 && practiced.size === 3) || round.matches(now)) this.startLesson(step + 1, now);
+            const matched = round.matches(now);
+            if (matched) this.burstConfetti(round, now);
+            if ((step === 1 && practiced.size === 3) || matched) this.startLesson(step + 1, now);
         }
         this.refresh(now);
     }

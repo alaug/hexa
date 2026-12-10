@@ -971,8 +971,38 @@ body {
         background: white;
     }
     #tutorial-again:hover, #play-again:hover { background: #eef7f6; }
+    .confetti-burst {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 50;
+    }
+    .confetti-piece {
+        position: fixed;
+        width: var(--cw, 7px);
+        height: var(--ch, 4px);
+        border-radius: 1px;
+        background: var(--confetti-color);
+        animation: confetti-pop 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        will-change: transform, opacity;
+    }
+    @keyframes confetti-pop {
+        0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) translate(0, 0) scale(1) rotate(0deg);
+        }
+        65% {
+            opacity: 1;
+        }
+        100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.6) rotate(var(--rot));
+        }
+    }
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
         .hex-wipe-overlay { animation-duration: 1ms; }
+        .confetti-piece { animation-duration: 1ms; }
     }
