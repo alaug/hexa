@@ -77,7 +77,12 @@ body {
 
 .hex-wipe-overlay {
     pointer-events: none;
-    animation: tile-wipe 330ms ease-out forwards;
+    animation: hex-wipe 330ms ease-out forwards;
+}
+
+@keyframes hex-wipe {
+    from { clip-path: polygon(0 0, 200% 0, 0 200%); }
+    to { clip-path: polygon(0 0, 0 0, 0 0); }
 }
 
 /* Screens */
