@@ -892,7 +892,7 @@ body {
     .tile-row + .tile-row { margin-top: calc(var(--gap) - var(--w) * 0.2887); }
     .tile {
         --hex: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
-        --rim: 0px;
+        --rim: 5px;
         --freeze-opacity: 0;
         position: relative;
         display: grid;
@@ -914,14 +914,16 @@ body {
     }
     .tile.wiping::after {
         background: var(--previous);
+        -webkit-mask-image: linear-gradient(to bottom right, #000 50%, transparent 50%);
+        mask-image: linear-gradient(to bottom right, #000 50%, transparent 50%);
+        -webkit-mask-size: 200% 200%;
+        mask-size: 200% 200%;
         animation: tile-wipe 330ms ease-out forwards;
     }
     @keyframes tile-wipe {
-        from { clip-path: polygon(0 0, 200% 0, 0 200%); }
-        to { clip-path: polygon(0 0, 0 0, 0 0); }
+        from { -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
+        to { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; }
     }
-    .tile[aria-pressed="true"] { --rim: 5px; }
-    .tile:not([aria-pressed="true"]) { --rim: 0px; }
     .tile.entering {
         pointer-events: none;
         animation: tile-enter var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
@@ -931,7 +933,6 @@ body {
         to { opacity: 1; }
     }
     .tile:focus-visible { outline: none; }
-    .tile[aria-pressed="true"]:focus-visible { --rim: 5px; }
     .tile:hover::before { filter: brightness(.96); }
     .pattern-indicator .tile { --rim: 0px; cursor: default; }
     .tile > span { display: none; }
