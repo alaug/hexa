@@ -909,6 +909,7 @@ body {
         background: rgba(66, 90, 115, var(--freeze-opacity));
         color: #111;
         cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
     }
     .tile::before, .tile.wiping::after {
         content: '';
@@ -939,6 +940,7 @@ body {
     }
     .tile:focus-visible { outline: none; }
     .tile:hover::before { filter: brightness(.96); }
+    .game-board .tile:active::before { filter: brightness(.85); }
     .pattern-indicator .tile { --rim: 1px; background: #425a73; cursor: default; }
     .tile > span { display: none; }
     .symbols .tile > span {
