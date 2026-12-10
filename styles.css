@@ -934,7 +934,7 @@ body {
     }
     .tile:focus-visible { outline: none; }
     .tile:hover::before { filter: brightness(.96); }
-    .pattern-indicator .tile { --rim: 0px; cursor: default; }
+    .pattern-indicator .tile { --rim: 1px; background: #425a73; cursor: default; }
     .tile > span { display: none; }
     .symbols .tile > span {
         display: block;
