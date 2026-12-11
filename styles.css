@@ -77,12 +77,7 @@ body {
 
 .hex-wipe-overlay {
     pointer-events: none;
-    animation: hex-wipe 330ms ease-out forwards;
-}
-
-@keyframes hex-wipe {
-    from { clip-path: polygon(0 0, 200% 0, 0 200%); }
-    to { clip-path: polygon(0 0, 0 0, 0 0); }
+    animation: tile-wipe 330ms ease-out forwards;
 }
 
 /* Screens */
@@ -918,17 +913,38 @@ body {
         background: var(--tile-color, #fff);
         clip-path: var(--hex);
     }
+    .tile[data-wipe-origin="bottom-left"],
+    .hex-wipe-overlay[data-wipe-origin="bottom-left"] {
+        --wipe-direction: to bottom left;
+        --wipe-from: 100% 0%;
+        --wipe-to: 0% 100%;
+    }
+    .tile[data-wipe-origin="top-left"],
+    .hex-wipe-overlay[data-wipe-origin="top-left"] {
+        --wipe-direction: to top left;
+        --wipe-from: 100% 100%;
+        --wipe-to: 0% 0%;
+    }
+    .tile[data-wipe-origin="top-right"],
+    .hex-wipe-overlay[data-wipe-origin="top-right"] {
+        --wipe-direction: to top right;
+        --wipe-from: 0% 100%;
+        --wipe-to: 100% 0%;
+    }
     .tile.wiping::after {
         background: var(--previous);
-        -webkit-mask-image: linear-gradient(to bottom right, #000 50%, transparent 50%);
-        mask-image: linear-gradient(to bottom right, #000 50%, transparent 50%);
-        -webkit-mask-size: 200% 200%;
-        mask-size: 200% 200%;
         animation: tile-wipe 330ms ease-out forwards;
     }
+    .tile.wiping::after,
+    .hex-wipe-overlay {
+        -webkit-mask-image: linear-gradient(var(--wipe-direction, to bottom right), #000 50%, transparent 50%);
+        mask-image: linear-gradient(var(--wipe-direction, to bottom right), #000 50%, transparent 50%);
+        -webkit-mask-size: 200% 200%;
+        mask-size: 200% 200%;
+    }
     @keyframes tile-wipe {
-        from { -webkit-mask-position: 0% 0%; mask-position: 0% 0%; }
-        to { -webkit-mask-position: 100% 100%; mask-position: 100% 100%; }
+        from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
+        to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
     }
     .tile.entering {
         pointer-events: none;

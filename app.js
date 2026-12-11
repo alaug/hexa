@@ -1,6 +1,7 @@
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const SYMBOLS = ['+', '=', '~', '#', '*'];
+const WIPE_ORIGINS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];
 const THEMES = [
     ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE', '#DF438E'],
     ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E', '#9267BC'],
@@ -124,6 +125,7 @@ class BoardView {
                 cell.setAttribute('aria-label', `Tile ${i + 1}, ${HEX_COLORS[color]} (${SYMBOLS[color]})`);
                 if (previous) {
                     cell.style.setProperty('--previous', `var(--hex-${previous})`);
+                    cell.dataset.wipeOrigin = WIPE_ORIGINS[Math.floor(Math.random() * WIPE_ORIGINS.length)];
                     cell.classList.add('wiping');
                 }
             }
@@ -303,11 +305,12 @@ class HexaApp {
             overlay.removeAttribute('data-original-color');
             overlay.removeAttribute('data-current-color');
             overlay.setAttribute('fill', previous);
+            overlay.dataset.wipeOrigin = WIPE_ORIGINS[Math.floor(Math.random() * WIPE_ORIGINS.length)];
             overlay.classList.add('hex-wipe-overlay');
             polygon.after(overlay);
             this.clusterWipes.set(polygon, overlay);
             overlay.onanimationend = event => {
-                if (event.animationName === 'hex-wipe') {
+                if (event.animationName === 'tile-wipe') {
                     overlay.remove();
                     if (this.clusterWipes.get(polygon) === overlay) this.clusterWipes.delete(polygon);
                 }
