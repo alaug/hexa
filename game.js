@@ -7,6 +7,7 @@ const STARTING_INVENTORY = Object.freeze({ time: 0, skip: 3, thaw: 14 });
 
 class HexRound {
     constructor(count, targetCount, now, random = Math.random) {
+        this.random = random;
         this.rows = count === 19 ? [3, 4, 5, 4, 3] : [2, 3, 2];
         this.tiles = Array.from({ length: count }, () => ({
             color: Math.floor(random() * HEX_COLORS.length),
@@ -34,7 +35,7 @@ class HexRound {
             }
             if (cycleColors && !tile.frozenUntil && now >= tile.nextChange) {
                 const steps = 1 + Math.floor((now - tile.nextChange) / RULES.cycle);
-                tile.color = (tile.color + steps) % HEX_COLORS.length;
+                tile.color = (tile.color + 1 + Math.floor(this.random() * (HEX_COLORS.length - 1))) % HEX_COLORS.length;
                 tile.nextChange += steps * RULES.cycle;
             }
         }

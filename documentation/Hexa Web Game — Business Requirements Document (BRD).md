@@ -121,7 +121,7 @@ The following mechanics require confirmation and design tuning during implementa
 
 ## Web implementation tuning defaults
 
-* Unfrozen tiles cycle through all five colors every 1.5 seconds, with staggered starts. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
+* Unfrozen tiles change every 1.5 seconds to a randomly selected different color from the five-color palette, with staggered starts. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
 * The first two clears require one target each; subsequent rounds require two simultaneous matches. A new round uses the 19-tile board at scores of 55 or more. There is no third tier.
 * A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.
 * First-time inventory is 0 +Time, 3 Skips, and 14 Thaws. +Time adds 10 seconds; Skip starts a new 20-second round without points; Thaw releases all frozen tiles and is not spent on an empty board. Every fifth clear in one run grants one of each booster. Balances carry over between runs.

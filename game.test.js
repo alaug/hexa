@@ -4,6 +4,40 @@ const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
 
+test('color changes randomly select any of the other available colors', () => {
+    let randomValue = 0;
+    const round = new HexRound(7, 1, 0, () => randomValue);
+    const tile = round.tiles[0];
+    for (let color = 0; color < 5; color++) {
+        const selected = new Set();
+        for (const value of [0, 0.25, 0.5, 0.75, 0.999999]) {
+            randomValue = value;
+            tile.color = color;
+            tile.nextChange = 1500;
+            round.tick(1500);
+            assert.notEqual(tile.color, color);
+            selected.add(tile.color);
+        }
+        assert.deepEqual([...selected].sort(), [0, 1, 2, 3, 4].filter(other => other !== color));
+    }
+});
+
+test('delayed ticks select a random color and preserve the change schedule', () => {
+    let randomValue = 0;
+    const round = new HexRound(7, 1, 0, () => randomValue);
+    const tile = round.tiles[0];
+    randomValue = 0.5;
+    round.tick(4000);
+    assert.equal(tile.color, 3);
+    assert.equal(tile.nextChange, 5250);
+    randomValue = 0.999999;
+    round.tick(5249);
+    assert.equal(tile.color, 3);
+    round.tick(5250);
+    assert.equal(tile.color, 2);
+    assert.equal(tile.nextChange, 6750);
+});
+
 test('a freeze locks color, can be renewed, then automatically thaws and resumes cycling', () => {
     const round = new HexRound(7, 1, 0, () => 0);
     const tile = round.tiles[0];
