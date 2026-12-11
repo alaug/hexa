@@ -310,7 +310,7 @@ class HexaApp {
             polygon.after(overlay);
             this.clusterWipes.set(polygon, overlay);
             overlay.onanimationend = event => {
-                if (event.animationName === 'tile-wipe') {
+                if (event.animationName === 'hex-wipe') {
                     overlay.remove();
                     if (this.clusterWipes.get(polygon) === overlay) this.clusterWipes.delete(polygon);
                 }

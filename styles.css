@@ -77,7 +77,27 @@ body {
 
 .hex-wipe-overlay {
     pointer-events: none;
-    animation: tile-wipe 330ms ease-out forwards;
+    animation: hex-wipe 330ms ease-out forwards;
+}
+
+.hex-wipe-overlay[data-wipe-origin="bottom-left"] {
+    --wipe-clip-from: 100% 0%, -100% 0%, 100% 200%;
+    --wipe-clip-to: 100% 0%, 100% 0%, 100% 0%;
+}
+
+.hex-wipe-overlay[data-wipe-origin="top-left"] {
+    --wipe-clip-from: 100% 100%, -100% 100%, 100% -100%;
+    --wipe-clip-to: 100% 100%, 100% 100%, 100% 100%;
+}
+
+.hex-wipe-overlay[data-wipe-origin="top-right"] {
+    --wipe-clip-from: 0% 100%, 0% -100%, 200% 100%;
+    --wipe-clip-to: 0% 100%, 0% 100%, 0% 100%;
+}
+
+@keyframes hex-wipe {
+    from { clip-path: polygon(var(--wipe-clip-from, 0% 0%, 200% 0%, 0% 200%)) fill-box; }
+    to { clip-path: polygon(var(--wipe-clip-to, 0% 0%, 0% 0%, 0% 0%)) fill-box; }
 }
 
 /* Screens */
@@ -913,20 +933,17 @@ body {
         background: var(--tile-color, #fff);
         clip-path: var(--hex);
     }
-    .tile[data-wipe-origin="bottom-left"],
-    .hex-wipe-overlay[data-wipe-origin="bottom-left"] {
+    .tile[data-wipe-origin="bottom-left"] {
         --wipe-direction: to bottom left;
         --wipe-from: 100% 0%;
         --wipe-to: 0% 100%;
     }
-    .tile[data-wipe-origin="top-left"],
-    .hex-wipe-overlay[data-wipe-origin="top-left"] {
+    .tile[data-wipe-origin="top-left"] {
         --wipe-direction: to top left;
         --wipe-from: 100% 100%;
         --wipe-to: 0% 0%;
     }
-    .tile[data-wipe-origin="top-right"],
-    .hex-wipe-overlay[data-wipe-origin="top-right"] {
+    .tile[data-wipe-origin="top-right"] {
         --wipe-direction: to top right;
         --wipe-from: 0% 100%;
         --wipe-to: 100% 0%;
@@ -935,8 +952,7 @@ body {
         background: var(--previous);
         animation: tile-wipe 330ms ease-out forwards;
     }
-    .tile.wiping::after,
-    .hex-wipe-overlay {
+    .tile.wiping::after {
         -webkit-mask-image: linear-gradient(var(--wipe-direction, to bottom right), #000 50%, transparent 50%);
         mask-image: linear-gradient(var(--wipe-direction, to bottom right), #000 50%, transparent 50%);
         -webkit-mask-size: 200% 200%;
