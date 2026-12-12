@@ -142,6 +142,33 @@ body {
     flex-shrink: 0;
 }
 
+.hex-logo-stroke {
+    stroke-dasharray: 101;
+    stroke-dashoffset: 101;
+}
+
+.hex-icon.logo-animating .hex-logo-stroke {
+    animation: hex-logo-draw 750ms ease-in-out 150ms both;
+}
+
+.hex-logo-fill-sweep {
+    transform: translateY(0px);
+}
+
+.hex-icon.logo-animating .hex-logo-fill-sweep {
+    animation: hex-logo-fill 300ms ease-out 900ms both;
+}
+
+@keyframes hex-logo-draw {
+    from { stroke-dashoffset: 101; }
+    to { stroke-dashoffset: 0; }
+}
+
+@keyframes hex-logo-fill {
+    from { transform: translateY(0px); }
+    to { transform: translateY(23px); }
+}
+
 .title {
     font-size: 48px;
     font-weight: 400;
@@ -1044,4 +1071,6 @@ body {
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
         .hex-wipe-overlay { animation-duration: 1ms; }
         .confetti-piece { animation-duration: 1ms; }
+        .hex-icon.logo-animating .hex-logo-stroke,
+        .hex-icon.logo-animating .hex-logo-fill-sweep { animation-duration: 1ms; animation-delay: 0ms; }
     }

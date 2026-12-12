@@ -55,7 +55,24 @@
                 </svg>
 
                 <div class="logo-container">
-                    <img src="favicon.svg" alt="Hexa logo" class="hex-icon" width="75" height="75">
+                    <svg class="hex-icon" viewBox="0 0 100 100" width="75" height="75" fill="none" role="img" aria-label="Hexa logo">
+                        <defs>
+                            <clipPath id="hexa-logo-ring-clip">
+                                <path d="M 50,5 11.0289,27.5 v 45 L 50,95 88.9711,72.5 v -45 z m 0,8.6603 31.4711,18.165 V 68.1747 L 50,86.3397 18.5289,68.1747 V 31.8253 Z"/>
+                            </clipPath>
+                            <clipPath id="hexa-logo-fill-clip">
+                                <path d="M 50,10.5 84.5,30.1 84.5,51.67 33.5,21.43 Z"/>
+                            </clipPath>
+                        </defs>
+                        <g clip-path="url(#hexa-logo-fill-clip)">
+                            <g transform="translate(50, 13.28) rotate(30)">
+                                <rect class="hex-logo-fill-sweep" x="-20" y="-26" width="80" height="23" fill="#008577"/>
+                            </g>
+                        </g>
+                        <g clip-path="url(#hexa-logo-ring-clip)">
+                            <path class="hex-logo-stroke" d="M 50,9.33015 L 85.2211,29.6651 L 85.2211,70.3349 L 50,90.66985 L 14.7789,70.3349 L 14.7789,29.6651 L 50,9.33015 L 55.196,12.330" stroke="#008577" stroke-width="8" stroke-linejoin="miter" stroke-linecap="butt" pathLength="100"/>
+                        </g>
+                    </svg>
                     <p style="font-size: 42px;">Hexa</p>
                 </div>
                 
