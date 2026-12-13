@@ -7,8 +7,15 @@ const THEMES = [
     ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE', '#DF438E'],
     ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E', '#9267BC'],
     ['#6B9370', '#B5D4A1', '#A8CEE2', '#D4C89E', '#BB7098'],
-    ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA']
+    ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA'],
+    ['grass', 'crying-obsidian', 'stone', 'diamond', 'brick'].map(block =>
+        `url("textures/${block}.svg") center / 100% 100% no-repeat`)
 ];
+const BLOCK_NAMES = ['Grass', 'Crying obsidian', 'Stone', 'Diamond ore', 'Bricks'];
+
+function paletteName(color) {
+    return document.documentElement.dataset.theme === '4' ? BLOCK_NAMES[color] : HEX_COLORS[color];
+}
 const EMPTY_STATS = { gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0 };
 const PROMPTS = [
     'Tap and freeze three hexagons.',
@@ -131,14 +138,14 @@ class BoardView {
                 }
             });
             this.indicator.setAttribute('aria-label', 'Target: ' + this.targets.map(t =>
-                `tile ${t.index + 1}, ${HEX_COLORS[t.color]} (${SYMBOLS[t.color]})`).join('; '));
+                `tile ${t.index + 1}, ${paletteName(t.color)} (${SYMBOLS[t.color]})`).join('; '));
         }
         this.round.tiles.forEach(({ color, frozenUntil }, i) => {
             const cell = this.cells[i];
             if (cell.dataset.color !== HEX_COLORS[color]) {
                 const previous = cell.dataset.color;
                 this.paint(cell, color);
-                cell.setAttribute('aria-label', `Tile ${i + 1}, ${HEX_COLORS[color]} (${SYMBOLS[color]})`);
+                cell.setAttribute('aria-label', `Tile ${i + 1}, ${paletteName(color)} (${SYMBOLS[color]})`);
                 if (previous) {
                     cell.style.setProperty('--previous', `var(--hex-${previous})`);
                     cell.dataset.wipeOrigin = BOARD_WIPE_ORIGINS[Math.floor(Math.random() * BOARD_WIPE_ORIGINS.length)];
@@ -180,10 +187,23 @@ class HexaApp {
             $$('.tab-content').forEach(t => t.classList.toggle('active', t.id === `${tab.dataset.tab}-tab`));
         });
         $$('.theme-option').forEach((option, i) => {
-            const swatch = document.createElement('div');
-            swatch.className = 'theme-color';
-            swatch.style.background = THEMES[i][4];
-            option.querySelector('.theme-preview').append(swatch);
+            const preview = option.querySelector('.theme-preview');
+            preview.replaceChildren(...THEMES[i].map((paint, color) => {
+                const swatch = document.createElement('span');
+                swatch.className = 'theme-color';
+                swatch.style.background = paint;
+                swatch.title = i === 4 ? BLOCK_NAMES[color] : HEX_COLORS[color];
+                return swatch;
+            }));
+            option.setAttribute('role', 'button');
+            option.tabIndex = 0;
+            option.setAttribute('aria-label', i === 4 ? 'Minecraft-inspired blocks' : `Color palette ${i + 1}`);
+            option.onkeydown = event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    option.click();
+                }
+            };
             option.onclick = () => {
                 this.applyTheme(i);
                 save('hexaTheme', i);
@@ -223,10 +243,13 @@ class HexaApp {
     }
 
     applyTheme(index) {
-        const theme = THEMES[index] || THEMES[0];
+        if (!Number.isInteger(index) || !THEMES[index]) index = 0;
+        const theme = THEMES[index];
+        document.documentElement.dataset.theme = String(index);
         HEX_COLORS.forEach((name, i) => document.documentElement.style.setProperty(`--hex-${name}`, theme[i]));
         $$('.theme-option').forEach((option, i) => {
             option.classList.toggle('selected', i === index);
+            option.setAttribute('aria-pressed', String(i === index));
             option.querySelector('.theme-radio').classList.toggle('selected', i === index);
         });
     }
