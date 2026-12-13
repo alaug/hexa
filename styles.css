@@ -77,27 +77,27 @@ body {
 
 .hex-wipe-overlay {
     pointer-events: none;
-    animation: hex-wipe 330ms linear forwards;
+    animation: hex-wipe 800ms linear forwards;
 }
 
 .hex-wipe-overlay[data-wipe-origin="bottom-left"] {
-    --wipe-clip-from: -100% -100%, 200% -100%, 200% 196%, -100% 277%;
-    --wipe-clip-to: -100% -100%, 200% -100%, 200% -204%, -100% -123%;
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 169.2308%, -100% 330.7692%;
+    --wipe-clip-to: -100% -100%, 200% -100%, 200% -230.7692%, -100% -69.2308%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="top-left"] {
-    --wipe-clip-from: -100% -123%, 200% -204%, 200% 200%, -100% 200%;
-    --wipe-clip-to: -100% 277%, 200% 196%, 200% 200%, -100% 200%;
+    --wipe-clip-from: -100% -69.2308%, 200% -230.7692%, 200% 200%, -100% 200%;
+    --wipe-clip-to: -100% 330.7692%, 200% 169.2308%, 200% 200%, -100% 200%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="top-right"] {
-    --wipe-clip-from: -100% -177%, 200% -96%, 200% 300%, -100% 300%;
-    --wipe-clip-to: -100% 223%, 200% 304%, 200% 300%, -100% 300%;
+    --wipe-clip-from: -100% -230.7692%, 200% -69.2308%, 200% 300%, -100% 300%;
+    --wipe-clip-to: -100% 169.2308%, 200% 330.7692%, 200% 300%, -100% 300%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="bottom-right"] {
-    --wipe-clip-from: -100% -100%, 200% -100%, 200% 304%, -100% 223%;
-    --wipe-clip-to: -100% -100%, 200% -100%, 200% -96%, -100% -177%;
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 330.7692%, -100% 169.2308%;
+    --wipe-clip-to: -100% -100%, 200% -100%, 200% -69.2308%, -100% -230.7692%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="left"] {

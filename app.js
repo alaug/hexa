@@ -328,7 +328,7 @@ class HexaApp {
                     if (this.clusterWipes.get(polygon) === overlay) this.clusterWipes.delete(polygon);
                 }
             };
-        }, 300);
+        }, 500);
     }
 
     stopHomeClusterAnimation() {
