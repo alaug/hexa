@@ -71,7 +71,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 ## **FR-4: Timer, Scoring & Combo Multipliers**
 
 * **Round Timer (`Time`):** Positioned top-left. Starts at `20` seconds at the beginning of each round and counts down in 1-second increments. Completing a round resets the timer to `20`. Reaching `0` ends the session (unless extended with `+Time`).  
-* **Score & Multipliers (`Score`):** Positioned top-right, starting at `0`. Consecutive fast/accurate round clears activate and escalate a combo multiplier (`x2`, `x3`, etc.) displayed directly beneath the score. Missing/failing or timing out resets the multiplier to `x1`.
+* **Score & Multipliers (`Score`):** Positioned top-right in a fixed HUD column throughout play, game over, and restart, even when the target indicator is hidden. Starts at `0`. Consecutive fast/accurate round clears activate and escalate a combo multiplier (`x2`, `x3`, etc.) displayed directly beneath the score. Missing/failing or timing out resets the multiplier to `x1`.
 
 ## **FR-5: Power-Ups / Boosters (Bottom Action Bar)**
 
