@@ -175,7 +175,13 @@ body {
 }
 
 .logo-title {
-    opacity: 0;
+    opacity: 1;
+    -webkit-mask-image: linear-gradient(to right, #000 50%, transparent 50%);
+    mask-image: linear-gradient(to right, #000 50%, transparent 50%);
+    -webkit-mask-size: 200% 100%;
+    mask-size: 200% 100%;
+    -webkit-mask-position: 100% 0;
+    mask-position: 100% 0;
 }
 
 .logo-container.logo-animating .logo-title {
@@ -193,8 +199,14 @@ body {
 }
 
 @keyframes hex-title-fade {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        -webkit-mask-position: 100% 0;
+        mask-position: 100% 0;
+    }
+    to {
+        -webkit-mask-position: 0 0;
+        mask-position: 0 0;
+    }
 }
 
 .title {
