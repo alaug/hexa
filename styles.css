@@ -629,6 +629,17 @@ body {
     box-shadow: 0 0 0 2px var(--primary-color), var(--card-shadow);
 }
 
+.theme-option:focus-visible {
+    outline: 3px solid var(--secondary-color);
+    outline-offset: 3px;
+}
+
+.theme-label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 14px;
+}
+
 .theme-preview {
     display: flex;
     gap: 4px;
@@ -638,6 +649,7 @@ body {
     width: 30px;
     height: 34px;
     clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    image-rendering: pixelated;
 }
 
 .theme-radio {
@@ -1032,6 +1044,7 @@ body {
         position: absolute;
         inset: var(--rim);
         background: var(--tile-color, #fff);
+        image-rendering: pixelated;
         clip-path: var(--hex);
     }
     .tile[data-wipe-origin="bottom-left"] {

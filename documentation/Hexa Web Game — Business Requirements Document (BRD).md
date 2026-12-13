@@ -60,6 +60,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
   4. Lime Green  
   5. Magenta / Hot Pink  
 * **Dynamic Color Transitions:** Individual hexagon tiles periodically transition from one color to another via a smooth diagonal wipe animation, requiring players to time their taps or adapt to shifting board states.
+* **Block Texture Theme:** More > Settings includes a persisted Minecraft-inspired palette of grass, crying obsidian, stone, diamond ore, and bricks alongside the four flat-color palettes. Original, locally bundled pixel-art textures appear on gameplay tiles, tutorial tiles, target previews, and palette swatches. Wipes, freeze borders, and optional symbols work unchanged; accessible tile labels use block names. These are original illustrations, not official Minecraft assets.
 
 ## **FR-3: Core Gameplay Loop & Target Matching**
 

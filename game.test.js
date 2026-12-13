@@ -6,6 +6,66 @@ const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
 
+test('block themes use local textures and material labels while preserving wipes and flat palettes', () => {
+    const properties = new Map();
+    const root = { dataset: {}, style: { setProperty: (key, value) => properties.set(key, value) } };
+    const { HexaApp, BoardView } = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ HexaApp, BoardView });',
+        {
+            HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'], SYMBOLS: ['+', '=', '~', '#', '*'],
+            document: { documentElement: root, addEventListener() {}, querySelectorAll: () => [] },
+            performance: { now: () => 100 }, RULES
+        }
+    );
+    const app = Object.create(HexaApp.prototype);
+    app.applyTheme(4);
+    for (const paint of properties.values()) {
+        const path = paint.match(/url\("([^"]+)"\)/)[1];
+        assert.ok(fs.existsSync(require('node:path').join(__dirname, path)));
+    }
+
+    const attrs = new Map();
+    const classes = new Set();
+    const cell = {
+        dataset: {}, firstChild: {}, style: { setProperty: (key, value) => properties.set(key, value) },
+        classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
+        setAttribute: (key, value) => attrs.set(key, String(value)), getAttribute: key => attrs.get(key)
+    };
+    const view = Object.create(BoardView.prototype);
+    view.cells = [cell];
+    const targetAttrs = new Map();
+    view.indicator = { setAttribute: (key, value) => targetAttrs.set(key, value) };
+    view.targetCells = [];
+    view.round = { tiles: [{ color: 0, frozenUntil: 0 }], targets: [{ index: 0, color: 0 }] };
+    view.update();
+    assert.match(attrs.get('aria-label'), /Grass/);
+    assert.match(targetAttrs.get('aria-label'), /Grass/);
+    view.round.tiles[0].color = 3;
+    view.update();
+    assert.match(attrs.get('aria-label'), /Diamond ore/);
+    assert.equal(properties.get('--tile-color'), 'var(--hex-purple)');
+    assert.equal(properties.get('--previous'), 'var(--hex-orange)');
+    assert.ok(classes.has('wiping'));
+    view.round.tiles[0].frozenUntil = 500;
+    view.update();
+    assert.equal(classes.has('wiping'), false);
+    assert.equal(attrs.get('aria-pressed'), 'true');
+    view.round.tiles[0].color = 1;
+    view.round.targets = [{ index: 0, color: 1 }];
+    view.update();
+    assert.match(attrs.get('aria-label'), /Crying obsidian/);
+    assert.match(targetAttrs.get('aria-label'), /Crying obsidian/);
+
+    app.applyTheme(0);
+    view.round.tiles[0].color = 2;
+    view.update();
+    assert.match(attrs.get('aria-label'), /blue/);
+    assert.match(properties.get('--hex-purple'), /^#/);
+    app.applyTheme(999);
+    assert.equal(root.dataset.theme, '0');
+    assert.match(properties.get('--hex-orange'), /^#/);
+});
+
 test('starting and replaying a game resets and persists every booster to five', () => {
     const stored = new Map();
     const screen = { id: 'play-screen', querySelector: () => ({ hidden: true }) };
@@ -173,7 +233,7 @@ test('successive clears update the visible targets without replacing the board',
         {
             HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
             RULES,
-            document: { createElement: () => new Element(), addEventListener() {} },
+            document: { documentElement: { dataset: {} }, createElement: () => new Element(), addEventListener() {} },
             performance: { now: () => now }
         }
     );
