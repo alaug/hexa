@@ -1,8 +1,45 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
 const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
+
+test('starting and replaying a game resets and persists every booster to five', () => {
+    const stored = new Map();
+    const screen = { id: 'play-screen', querySelector: () => ({ hidden: true }) };
+    const HexaApp = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\nHexaApp;',
+        {
+            HexRun, STARTING_INVENTORY,
+            document: {
+                addEventListener() {},
+                getElementById: () => screen,
+                querySelector: () => ({ hidden: false }),
+                querySelectorAll: () => []
+            },
+            performance: { now: () => 0 },
+            localStorage: { setItem: (key, value) => stored.set(key, JSON.parse(value)) },
+            clearInterval() {},
+            setInterval() {}
+        }
+    );
+    const app = Object.create(HexaApp.prototype);
+    app.stats = { gamesPlayed: 0 };
+    app.stopHomeClusterAnimation = app.refresh = () => {};
+    for (const inventory of [{ time: 0, skip: 2, thaw: 14 }, { time: 9, skip: 0, thaw: 1 }]) {
+        app.inventory = inventory;
+        app.navigateTo('play', false);
+        assert.deepEqual({ ...app.inventory }, { time: 5, skip: 5, thaw: 5 });
+        assert.equal(app.run.inventory, app.inventory);
+        assert.deepEqual(stored.get('hexaInventory'), { time: 5, skip: 5, thaw: 5 });
+        assert.equal(app.run.use('time', 0), true);
+        assert.equal(app.run.use('skip', 0), true);
+        assert.deepEqual({ ...app.inventory }, { time: 4, skip: 4, thaw: 5 });
+    }
+    assert.equal(app.stats.gamesPlayed, 2);
+});
 
 test('color changes randomly select any of the other available colors', () => {
     let randomValue = 0;
@@ -78,7 +115,7 @@ test('combos cap at x5; every fifth clear awards inventory and score 55 expands 
         assert.equal(run.multiplier, Math.min(i, 5));
     }
     assert.equal(run.score, 100);
-    assert.deepEqual(run.inventory, { time: 1, skip: 4, thaw: 15 });
+    assert.deepEqual(run.inventory, { time: 6, skip: 6, thaw: 6 });
     for (const score of [54, 55]) {
         run.score = score;
         run.startRound(700);
@@ -102,6 +139,7 @@ test('speed cutoff uses elapsed round time, not remaining time', () => {
 
 test('only usable boosters spend stock; skips do not score and expired sessions reject input', () => {
     const run = newRun();
+    run.inventory.time = 0;
     assert.equal(run.use('time', 0), false);
     assert.equal(run.use('thaw', 0), false);
     run.tap(1, 50);
@@ -117,5 +155,5 @@ test('only usable boosters spend stock; skips do not score and expired sessions 
     assert.equal(run.tap(0, run.deadline), false);
     assert.equal(run.running, false);
     assert.equal(run.use('skip', run.deadline), false);
-    assert.deepEqual(run.inventory, { time: 0, skip: 2, thaw: 13 });
+    assert.deepEqual(run.inventory, { time: 0, skip: 4, thaw: 4 });
 });

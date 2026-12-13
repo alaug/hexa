@@ -263,9 +263,10 @@ class HexaApp {
             $$('.stat-card .stat-value').forEach((el, i) => setText(el, values[i]));
         } else if (this.currentScreen === 'play' || this.currentScreen === 'tutorial') {
             if (this.currentScreen === 'play') {
+                this.inventory = { ...STARTING_INVENTORY };
                 this.run = new HexRun(now, this.inventory);
                 this.stats.gamesPlayed++;
-                save('hexaStats', this.stats);
+                this.saveProgress();
                 $('#game-result').hidden = true;
                 screen.querySelector('.game-board').hidden = false;
             } else {

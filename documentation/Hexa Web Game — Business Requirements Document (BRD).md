@@ -77,9 +77,11 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 
 A fixed 3-column bar at the bottom of the gameplay screen separated by thin vertical dividers, each displaying its label and current inventory count:
 
-* **`+Time`** (observed starting at `0`): Adds bonus seconds to the active round timer.  
-* **`Skips`** (observed starting at `3`): Skips the current target/round and advances to a new target without ending the run.  
-* **`Thaws`** (observed starting at `14`): Unfreezes/unlocks frozen hexagon tiles (observed decrementing from 14 to 13 upon use).
+Each new game, including replay, resets all three power-up counts to `5`. Counts are persisted during play.
+
+* **`+Time`**: Adds bonus seconds to the active round timer.
+* **`Skips`**: Skips the current target/round and advances to a new target without ending the run.
+* **`Thaws`**: Unfreezes/unlocks frozen hexagon tiles.
 
 ## **FR-6: Supporting Screens**
 

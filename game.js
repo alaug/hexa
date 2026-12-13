@@ -3,7 +3,7 @@ const RULES = Object.freeze({
     round: 20000, freeze: 3500, cycle: 1800, fast: 10000,
     basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000
 });
-const STARTING_INVENTORY = Object.freeze({ time: 0, skip: 3, thaw: 14 });
+const STARTING_INVENTORY = Object.freeze({ time: 5, skip: 5, thaw: 5 });
 
 class HexRound {
     constructor(count, targetCount, now, random = Math.random) {
