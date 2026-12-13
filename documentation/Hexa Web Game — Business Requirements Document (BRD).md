@@ -122,7 +122,7 @@ The following mechanics require confirmation and design tuning during implementa
 ## Web implementation tuning defaults
 
 * Unfrozen tiles change every 1.5 seconds to a randomly selected different color from the five-color palette, with staggered starts. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
-* Each board tile color wipe independently chooses one of six edge-to-edge paths aligned with the three pairs of parallel hexagon edges. Home-screen hexagons continue to use their four diagonal wipe paths.
+* Each board tile and home-screen hexagon color wipe independently chooses one of six edge-to-edge paths aligned with the three pairs of parallel hexagon edges.
 * Home-screen SVG wipes animate a clip path relative to each polygon's fill box instead of a CSS gradient mask, keeping the diagonal transition smooth on mobile browsers. Wipes last 330 ms and respect reduced-motion preferences.
 * The first two clears require one target each; subsequent rounds require two simultaneous matches. A new round uses the 19-tile board at scores of 55 or more. There is no third tier.
 * A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.

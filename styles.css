@@ -77,27 +77,42 @@ body {
 
 .hex-wipe-overlay {
     pointer-events: none;
-    animation: hex-wipe 330ms ease-out forwards;
+    animation: hex-wipe 330ms linear forwards;
 }
 
 .hex-wipe-overlay[data-wipe-origin="bottom-left"] {
-    --wipe-clip-from: 100% 0%, -100% 0%, 100% 200%;
-    --wipe-clip-to: 100% 0%, 100% 0%, 100% 0%;
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 196%, -100% 277%;
+    --wipe-clip-to: -100% -100%, 200% -100%, 200% -204%, -100% -123%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="top-left"] {
-    --wipe-clip-from: 100% 100%, -100% 100%, 100% -100%;
-    --wipe-clip-to: 100% 100%, 100% 100%, 100% 100%;
+    --wipe-clip-from: -100% -123%, 200% -204%, 200% 200%, -100% 200%;
+    --wipe-clip-to: -100% 277%, 200% 196%, 200% 200%, -100% 200%;
 }
 
 .hex-wipe-overlay[data-wipe-origin="top-right"] {
-    --wipe-clip-from: 0% 100%, 0% -100%, 200% 100%;
-    --wipe-clip-to: 0% 100%, 0% 100%, 0% 100%;
+    --wipe-clip-from: -100% -177%, 200% -96%, 200% 300%, -100% 300%;
+    --wipe-clip-to: -100% 223%, 200% 304%, 200% 300%, -100% 300%;
+}
+
+.hex-wipe-overlay[data-wipe-origin="bottom-right"] {
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 304%, -100% 223%;
+    --wipe-clip-to: -100% -100%, 200% -100%, 200% -96%, -100% -177%;
+}
+
+.hex-wipe-overlay[data-wipe-origin="left"] {
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 200%, -100% 200%;
+    --wipe-clip-to: -100% -100%, -100% -100%, -100% 200%, -100% 200%;
+}
+
+.hex-wipe-overlay[data-wipe-origin="right"] {
+    --wipe-clip-from: -100% -100%, 200% -100%, 200% 200%, -100% 200%;
+    --wipe-clip-to: 200% -100%, 200% -100%, 200% 200%, 200% 200%;
 }
 
 @keyframes hex-wipe {
-    from { clip-path: polygon(var(--wipe-clip-from, 0% 0%, 200% 0%, 0% 200%)) fill-box; }
-    to { clip-path: polygon(var(--wipe-clip-to, 0% 0%, 0% 0%, 0% 0%)) fill-box; }
+    from { clip-path: polygon(var(--wipe-clip-from, -100% -100%, 200% -100%, 200% 200%, -100% 200%)) fill-box; }
+    to { clip-path: polygon(var(--wipe-clip-to, -100% -100%, -100% -100%, -100% 200%, -100% 200%)) fill-box; }
 }
 
 /* Screens */

@@ -1,8 +1,8 @@
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const SYMBOLS = ['+', '=', '~', '#', '*'];
-const WIPE_ORIGINS = ['bottom-right', 'bottom-left', 'top-left', 'top-right'];
-const BOARD_WIPE_ORIGINS = [...WIPE_ORIGINS, 'left', 'right'];
+const WIPE_ORIGINS = ['bottom-right', 'bottom-left', 'top-left', 'top-right', 'left', 'right'];
+const BOARD_WIPE_ORIGINS = WIPE_ORIGINS;
 const THEMES = [
     ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE', '#DF438E'],
     ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E', '#9267BC'],
