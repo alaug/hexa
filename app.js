@@ -45,6 +45,8 @@ class BoardView {
     constructor(screen, round, animateEntrance = false) {
         this.round = round;
         this.cells = [];
+        this.targetCells = [];
+        this.indicator = screen.querySelector('.pattern-indicator');
         for (const mini of [false, true]) {
             const grid = screen.querySelector(mini ? '.pattern-indicator' : '.game-board');
             const expanded = round.tiles.length === 19;
@@ -68,8 +70,7 @@ class BoardView {
                         y: rowIndex - (round.rows.length - 1) / 2
                     });
                     if (mini) {
-                        const target = round.targets.find(t => t.index === index);
-                        if (target) this.paint(cell, target.color);
+                        this.targetCells.push(cell);
                     } else {
                         cell.dataset.index = index;
                         this.cells.push(cell);
@@ -83,8 +84,6 @@ class BoardView {
             }
             if (mini) {
                 grid.setAttribute('role', 'img');
-                grid.setAttribute('aria-label', 'Target: ' + round.targets.map(t =>
-                    `tile ${t.index + 1}, ${HEX_COLORS[t.color]} (${SYMBOLS[t.color]})`).join('; '));
             }
         }
         this.update();
@@ -118,6 +117,22 @@ class BoardView {
     }
 
     update() {
+        if (this.targets !== this.round.targets) {
+            this.targets = this.round.targets;
+            this.indicator.hidden = !this.targets.length;
+            this.targetCells.forEach((cell, i) => {
+                const target = this.targets.find(t => t.index === i);
+                if (target) {
+                    this.paint(cell, target.color);
+                } else {
+                    delete cell.dataset.color;
+                    cell.firstChild.textContent = '';
+                    cell.style.removeProperty('--tile-color');
+                }
+            });
+            this.indicator.setAttribute('aria-label', 'Target: ' + this.targets.map(t =>
+                `tile ${t.index + 1}, ${HEX_COLORS[t.color]} (${SYMBOLS[t.color]})`).join('; '));
+        }
         this.round.tiles.forEach(({ color, frozenUntil }, i) => {
             const cell = this.cells[i];
             if (cell.dataset.color !== HEX_COLORS[color]) {
@@ -346,11 +361,12 @@ class HexaApp {
         this.lesson = { step, round, practiced: new Set() };
     }
 
-    burstConfetti(round, now) {
-        if (!this.view) return;
-        const frozenCells = round.tiles
-            .map((tile, i) => (tile.frozenUntil > now ? this.view.cells[i] : null))
-            .filter(Boolean);
+    frozenCells(round, now, tappedIndex = -1) {
+        return this.view ? this.view.cells.filter((cell, i) =>
+            i === tappedIndex || round.tiles[i].frozenUntil > now) : [];
+    }
+
+    burstConfetti(frozenCells) {
         if (!frozenCells.length) return;
 
         const burst = document.createElement('div');
@@ -391,9 +407,10 @@ class HexaApp {
         const now = performance.now();
         if (this.run) {
             const prevRound = this.run.round;
+            const frozenCells = this.frozenCells(prevRound, now, index);
             const cleared = this.run.tap(index, now);
             if (cleared) {
-                this.burstConfetti(prevRound, now);
+                this.burstConfetti(frozenCells);
                 this.stats.roundsCleared++;
                 this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
@@ -406,7 +423,7 @@ class HexaApp {
             round.freeze(index, now);
             practiced.add(index);
             const matched = round.matches(now);
-            if (matched) this.burstConfetti(round, now);
+            if (matched) this.burstConfetti(this.frozenCells(round, now));
             if ((step === 1 && practiced.size === 3) || matched) this.startLesson(step + 1, now);
         }
         this.refresh(now);

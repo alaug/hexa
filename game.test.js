@@ -65,15 +65,15 @@ test('delayed ticks select a random color and preserve the change schedule', () 
     const tile = round.tiles[0];
     randomValue = 0.5;
     tile.nextChange = RULES.cycle;
-    round.tick(4000);
+    round.tick(2 * RULES.cycle + 100);
     assert.equal(tile.color, 3);
-    assert.equal(tile.nextChange, 5400);
+    assert.equal(tile.nextChange, 3 * RULES.cycle);
     randomValue = 0.999999;
-    round.tick(5399);
+    round.tick(3 * RULES.cycle - 1);
     assert.equal(tile.color, 3);
-    round.tick(5400);
+    round.tick(3 * RULES.cycle);
     assert.equal(tile.color, 2);
-    assert.equal(tile.nextChange, 7200);
+    assert.equal(tile.nextChange, 4 * RULES.cycle);
 });
 
 test('a freeze locks color, can be renewed, then automatically thaws and resumes cycling', () => {
@@ -84,16 +84,24 @@ test('a freeze locks color, can be renewed, then automatically thaws and resumes
     assert.equal(tile.color, 0);
     assert.notEqual(round.tiles[1].color, 0);
     round.freeze(0, 3000);
-    assert.equal(round.tick(6499), false);
-    assert.equal(round.tick(6500), true);
+    const thawAt = 3000 + RULES.freeze;
+    assert.equal(round.tick(thawAt - 1), false);
+    assert.equal(round.tick(thawAt), true);
     assert.equal(tile.frozenUntil, 0);
-    round.tick(8300);
+    round.tick(thawAt + RULES.cycle - 1);
+    assert.equal(tile.color, 0);
+    round.tick(thawAt + RULES.cycle);
     assert.equal(tile.color, 1);
 });
 
 test('a clear needs all required positions frozen in the correct colors at once', () => {
     const run = newRun();
+    run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+    const originalRound = run.round;
+    const originalTiles = run.round.tiles;
     assert.equal(run.tap(0, 100), true);
+    assert.equal(run.round, originalRound);
+    assert.equal(run.round.tiles, originalTiles);
     assert.equal(run.tap(0, 200), true);
     assert.deepEqual(run.round.targets, [{ index: 0, color: 0 }, { index: 1, color: 0 }]);
     assert.equal(run.tap(0, 300), false);
@@ -104,12 +112,113 @@ test('a clear needs all required positions frozen in the correct colors at once'
     assert.equal(run.deadline, 20500);
     run.tick(1500);
     assert.equal(run.tap(0, 1500), false);
-    assert.equal(run.tap(1, 1500), false);
-    assert.equal(run.clears, 3);
+    assert.equal(run.tap(1, 1500), true);
+    assert.equal(run.clears, 4);
+});
+
+test('a clear preserves independent color-change schedules for frozen and unfrozen tiles', () => {
+    const run = newRun();
+    const round = run.round;
+    round.targets = [{ index: 0, color: 0 }, { index: 1, color: 0 }];
+    const schedules = [100, 2300, 2500, 2200, 3000, 3200, 3400];
+    round.tiles.forEach((tile, index) => { tile.nextChange = schedules[index]; });
+
+    assert.equal(run.tap(0, 50), false);
+    round.freeze(3, 50);
+    assert.equal(run.tap(1, 2200), true);
+    assert.equal(run.round, round);
+    assert.ok(round.tiles.every(tile => tile.frozenUntil === 0));
+    assert.deepEqual(round.tiles.map(tile => tile.nextChange), [3900, 2300, 2500, 4100, 3000, 3200, 3400]);
+
+    run.tick(2300);
+    assert.equal(round.tiles[1].color, 1);
+    assert.equal(round.tiles[2].color, 0);
+    run.tick(2500);
+    assert.equal(round.tiles[2].color, 1);
+    assert.equal(round.tiles[0].color, 0);
+    run.tick(3900);
+    assert.equal(round.tiles[0].color, 1);
+    assert.equal(round.tiles[3].color, 0);
+    run.tick(4100);
+    assert.equal(round.tiles[3].color, 1);
+});
+
+test('successive clears update the visible targets without replacing the board', () => {
+    class Element {
+        constructor() {
+            this.children = [];
+            this.dataset = {};
+            this.attributes = {};
+            this.textContent = '';
+            this.style = {
+                properties: {},
+                setProperty(name, value) { this.properties[name] = value; },
+                removeProperty(name) { delete this.properties[name]; }
+            };
+            this.classList = { contains: () => false, toggle() {}, add() {}, remove() {} };
+        }
+        append(child) { this.children.push(child); }
+        replaceChildren() { this.children = []; }
+        get firstChild() { return this.children[0]; }
+        setAttribute(name, value) { this.attributes[name] = String(value); }
+        getAttribute(name) { return this.attributes[name]; }
+    }
+
+    let now = 0;
+    const board = new Element();
+    const indicator = new Element();
+    const screen = { querySelector: selector => selector === '.game-board' ? board : indicator };
+    const { BoardView, HexaApp } = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ BoardView, HexaApp });',
+        {
+            HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
+            RULES,
+            document: { createElement: () => new Element(), addEventListener() {} },
+            performance: { now: () => now }
+        }
+    );
+    const values = [];
+    const run = new HexRun(0, { ...STARTING_INVENTORY }, () => values.length ? values.shift() : 0);
+    run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+    run.round.tiles[3].color = 2;
+    const view = new BoardView(screen, run.round);
+    const cells = [...view.cells];
+    const miniCells = indicator.children.flatMap(row => row.children);
+    const app = Object.create(HexaApp.prototype);
+    Object.assign(app, {
+        run, view, stats: { roundsCleared: 0, highScore: 0, highestMultiplier: 1 },
+        refresh: () => view.update(), saveProgress() {},
+        burstConfetti(cells) { this.lastBurst = cells; }
+    });
+
+    values.push(0.5, 0.4);
+    now = 100;
+    app.tap(0);
+    assert.equal(run.clears, 1);
+    assert.equal(view.cells[0], cells[0]);
+    assert.equal(miniCells[0].dataset.color, undefined);
+    assert.equal(miniCells[0].firstChild.textContent, '');
+    assert.equal(miniCells[0].style.properties['--tile-color'], undefined);
+    assert.equal(miniCells[3].dataset.color, 'blue');
+    assert.equal(indicator.getAttribute('aria-label'), 'Target: tile 4, blue (~)');
+    assert.deepEqual(Array.from(app.lastBurst), [cells[0]]);
+
+    values.push(0, 0, 0.5, 0.2);
+    now = 200;
+    app.tap(3);
+    assert.equal(run.clears, 2);
+    assert.equal(run.score, 15);
+    assert.equal(miniCells[3].dataset.color, undefined);
+    assert.equal(miniCells[0].dataset.color, 'orange');
+    assert.equal(miniCells[4].dataset.color, 'green');
+    assert.equal(indicator.getAttribute('aria-label'), 'Target: tile 1, orange (+); tile 5, green (=)');
+    assert.deepEqual(Array.from(app.lastBurst), [cells[3]]);
+    assert.deepEqual(Array.from(view.cells), cells);
 });
 
 test('combos cap at x5; every fifth clear awards inventory and score 55 expands the board', () => {
     const run = newRun();
+    run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
     for (let i = 1; i <= 6; i++) {
         for (const t of run.round.targets) run.tap(t.index, i * 100);
         assert.equal(run.multiplier, Math.min(i, 5));

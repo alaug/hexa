@@ -66,7 +66,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 * **Top-Center Target Indicator:** A miniature wireframe replica of the active board (7-hex or 19-hex) highlighting one or more target hexagon positions and required colors for the current round.  
 * **Tap-to-Freeze Mechanic:** Tapping (mobile) or clicking (desktop) a hexagon tile temporarily **freezes** it (indicated by a distinct blue/gray outer border), locking its current color and pausing its diagonal color-wipe transitions.  
 * **Automatic Thawing:** Frozen hexagons remain locked for a limited duration before automatically **thawing** (losing their outer border and resuming regular diagonal color-wipe transitions).  
-* **Target Matching & Round Resolution:** Players must freeze (and re-freeze as needed) the corresponding main-board hexagons when their colors match the miniature target(s) simultaneously. Achieving this simultaneous match completes the round, increments the score, resets the round timer to `20` seconds, and generates the next target set.
+* **Target Matching & Round Resolution:** Players must freeze (and re-freeze as needed) the corresponding main-board hexagons when their colors match the miniature target(s) simultaneously. Achieving this simultaneous match completes the round, increments the score, resets the round timer to `20` seconds, and updates the indicator with the next target set without rebuilding the board, except when expanding it.
 
 ## **FR-4: Timer, Scoring & Combo Multipliers**
 
@@ -124,7 +124,7 @@ The following mechanics require confirmation and design tuning during implementa
 
 ## Web implementation tuning defaults
 
-* Unfrozen tiles change every 1.8 seconds to a randomly selected different color from the five-color palette, with staggered starts. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
+* Unfrozen tiles change every 1.8 seconds to a randomly selected different color from the five-color palette, with staggered starts. Matching a pattern preserves each tile's independent change schedule. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
 * Each board tile and home-screen hexagon color wipe independently chooses one of six edge-to-edge paths aligned with the three pairs of parallel hexagon edges.
 * Home-screen SVG wipes animate a clip path relative to each polygon's fill box instead of a CSS gradient mask, keeping the diagonal transition smooth on mobile browsers. Wipes last 330 ms and respect reduced-motion preferences.
 * The first two clears require one target each; subsequent rounds require two simultaneous matches. A new round uses the 19-tile board at scores of 55 or more. There is no third tier.

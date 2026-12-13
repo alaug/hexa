@@ -14,16 +14,34 @@ class HexRound {
             nextChange: now + RULES.cycle * (0.25 + random()),
             frozenUntil: 0
         }));
+        this.targets = [];
+        this.setTargets(targetCount);
+    }
+
+    setTargets(count) {
         const available = this.tiles.map((_, i) => i);
-        this.targets = Array.from({ length: targetCount }, () => ({
-            index: available.splice(Math.floor(random() * available.length), 1)[0],
-            color: Math.floor(random() * HEX_COLORS.length)
+        this.targets = Array.from({ length: count }, () => ({
+            index: available.splice(Math.floor(this.random() * available.length), 1)[0],
+            color: Math.floor(this.random() * HEX_COLORS.length)
         }));
     }
 
     thaw(tile, now) {
         tile.frozenUntil = 0;
         tile.nextChange = now + RULES.cycle;
+    }
+
+    advanceSchedule(tile, now) {
+        const steps = 1 + Math.floor((now - tile.nextChange) / RULES.cycle);
+        tile.nextChange += steps * RULES.cycle;
+    }
+
+    thawAfterMatch(now) {
+        for (const tile of this.tiles) {
+            if (!tile.frozenUntil) continue;
+            tile.frozenUntil = 0;
+            if (now >= tile.nextChange) this.advanceSchedule(tile, now);
+        }
     }
 
     tick(now, cycleColors = true) {
@@ -34,9 +52,8 @@ class HexRound {
                 thawed = true;
             }
             if (cycleColors && !tile.frozenUntil && now >= tile.nextChange) {
-                const steps = 1 + Math.floor((now - tile.nextChange) / RULES.cycle);
                 tile.color = (tile.color + 1 + Math.floor(this.random() * (HEX_COLORS.length - 1))) % HEX_COLORS.length;
-                tile.nextChange += steps * RULES.cycle;
+                this.advanceSchedule(tile, now);
             }
         }
         return thawed;
@@ -67,6 +84,21 @@ class HexRun {
     startRound(now) {
         const expanded = this.score >= RULES.expandAt;
         this.round = new HexRound(expanded ? 19 : 7, expanded || this.clears >= 2 ? 2 : 1, now, this.random);
+        this.started = now;
+        this.deadline = now + RULES.round;
+        this.accurate = true;
+    }
+
+    advanceRound(now) {
+        const expanded = this.score >= RULES.expandAt;
+        const needsNewBoard = (expanded && this.round.tiles.length !== 19) ||
+            (!expanded && this.round.tiles.length !== 7);
+        if (needsNewBoard) {
+            this.startRound(now);
+            return;
+        }
+        this.round.thawAfterMatch(now);
+        this.round.setTargets(expanded || this.clears >= 2 ? 2 : 1);
         this.started = now;
         this.deadline = now + RULES.round;
         this.accurate = true;
@@ -104,7 +136,7 @@ class HexRun {
         if (this.clears % 5 === 0) {
             for (const type of Object.keys(STARTING_INVENTORY)) this.inventory[type]++;
         }
-        this.startRound(now);
+        this.advanceRound(now);
         return true;
     }
 
