@@ -86,7 +86,7 @@ Each new game, including replay, resets all three power-up counts to `5`. Counts
 ## **FR-6: Supporting Screens**
 
 * **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, and Power-Ups Used.  
-* **`More`:** Houses sound/SFX toggles, colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, and version/credits.
+* **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, and version/credits.
 
 ### **FR-6.1: Interactive Tutorial Experience**
 

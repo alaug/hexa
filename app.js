@@ -145,7 +145,7 @@ class HexaApp {
     constructor() {
         this.stats = readStored('hexaStats', EMPTY_STATS);
         this.inventory = readStored('hexaInventory', STARTING_INVENTORY);
-        this.settings = readStored('hexaSettings', { symbols: false, sound: false });
+        this.settings = readStored('hexaSettings', { symbols: false });
         this.clusterWipes = new WeakMap();
         this.bindControls();
         this.applyTheme(Number(readStored('hexaTheme', 0)));
@@ -174,14 +174,11 @@ class HexaApp {
                 save('hexaTheme', i);
             };
         });
-        for (const key of ['symbols', 'sound']) {
-            $(`#${key}`).onchange = event => {
-                this.settings[key] = event.target.checked;
-                this.applySettings();
-                save('hexaSettings', this.settings);
-                if (key === 'sound') this.beep();
-            };
-        }
+        $('#symbols').onchange = event => {
+            this.settings.symbols = event.target.checked;
+            this.applySettings();
+            save('hexaSettings', this.settings);
+        };
         $('#reset-stats').onclick = () => {
             if (confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
                 this.stats = { ...EMPTY_STATS };
@@ -203,7 +200,6 @@ class HexaApp {
             if (this.run?.use(btn.dataset.type, now)) {
                 this.stats.powerUpsUsed++;
                 this.saveProgress();
-                this.beep();
             }
             this.refresh(now);
         });
@@ -222,21 +218,7 @@ class HexaApp {
 
     applySettings() {
         document.body.classList.toggle('symbols', this.settings.symbols);
-        for (const key of ['sound', 'symbols']) $(`#${key}`).checked = this.settings[key];
-    }
-
-    beep(clear = false) {
-        if (!this.settings.sound || !window.AudioContext) return;
-        this.audio ||= new AudioContext();
-        const oscillator = this.audio.createOscillator();
-        const gain = this.audio.createGain();
-        const now = this.audio.currentTime;
-        oscillator.frequency.value = clear ? 660 : 330;
-        gain.gain.setValueAtTime(0.06, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        oscillator.connect(gain).connect(this.audio.destination);
-        oscillator.start(now);
-        oscillator.stop(now + 0.1);
+        $('#symbols').checked = this.settings.symbols;
     }
 
     navigateTo(name, push = true) {
@@ -417,14 +399,12 @@ class HexaApp {
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
                 this.saveProgress();
             }
-            if (this.run.running) this.beep(cleared);
         } else if (this.lesson) {
             const { step, round, practiced } = this.lesson;
             this.refresh(now);
             if (step !== this.lesson.step) return;
             round.freeze(index, now);
             practiced.add(index);
-            this.beep();
             const matched = round.matches(now);
             if (matched) this.burstConfetti(round, now);
             if ((step === 1 && practiced.size === 3) || matched) this.startLesson(step + 1, now);
