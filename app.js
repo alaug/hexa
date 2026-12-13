@@ -402,7 +402,7 @@ class HexaApp {
         }
 
         document.body.append(burst);
-        setTimeout(() => burst.remove(), 220);
+        setTimeout(() => burst.remove(), 370);
     }
 
     tap(index) {
