@@ -185,7 +185,8 @@ body {
 }
 
 .logo-container.logo-animating .logo-title {
-    animation: hex-title-fade 600ms ease-out 150ms both;
+    /* The eased stroke finishes its second edge just after 450ms. */
+    animation: hex-title-fade 600ms ease-out 451ms both;
 }
 
 @keyframes hex-logo-draw {
