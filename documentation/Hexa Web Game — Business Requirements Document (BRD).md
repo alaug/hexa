@@ -107,6 +107,7 @@ Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive m
 | Category | Requirement |
 | :---- | :---- |
 | **Browser Support** | Latest 2 major versions of Google Chrome, Apple Safari (macOS & iOS), Mozilla Firefox, and Microsoft Edge. |
+| **Deployment Consistency** | Keep the `v` query parameter on the stylesheet and both game scripts in `index.html` synchronized; increment it when HTML, CSS, or JavaScript changes are deployed so cached assets cannot break initialization. |
 | **Responsiveness & Input** | Fluidly adapts from mobile portrait viewports (`320px–430px` wide) to desktop screens (centered mobile-style playfield with clean whitespace). Supports unified Pointer Events (touch and mouse) with `touch-action: manipulation` to prevent accidental double-tap zoom or text selection. |
 | **Performance** | Smooth 60 FPS rendering for diagonal color-wipe animations and board expansion using HTML5 Canvas, SVG, or WebGL. Initial page load under 2 seconds (\< 2 MB total bundle). |
 | **State Persistence** | Save high scores, stats, settings, and power-up balances locally via `localStorage` or IndexedDB. |
