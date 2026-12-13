@@ -1,6 +1,6 @@
 const HEX_COLORS = ['orange', 'green', 'blue', 'purple', 'pink'];
 const RULES = Object.freeze({
-    round: 20000, freeze: 3500, cycle: 1800, fast: 10000,
+    round: 20000, freeze: 3500, cycle: 1900, fast: 10000,
     basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000
 });
 const STARTING_INVENTORY = Object.freeze({ time: 5, skip: 5, thaw: 5 });

@@ -1031,7 +1031,7 @@ body {
     }
     .tile.wiping::after {
         background: var(--previous);
-        animation: tile-wipe 330ms ease-out forwards;
+        animation: tile-wipe 500ms ease-out forwards;
     }
     .tile.wiping::after {
         -webkit-mask-image: linear-gradient(var(--wipe-direction, 150deg), #000 50%, transparent 50%);
