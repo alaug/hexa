@@ -281,7 +281,7 @@ class HexaApp {
     }
 
     animateHomeLogo() {
-        const logo = $('#home-screen .hex-icon');
+        const logo = $('#home-screen .logo-container');
         if (!logo) return;
         logo.classList.remove('logo-animating');
         void logo.getBoundingClientRect();
