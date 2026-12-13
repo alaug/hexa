@@ -149,8 +149,8 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-top: cacl(20px - 10vh);
-    margin-bottom: 60px;
+    margin-top: 0;
+    margin-bottom: 48px;
 }
 
 .hex-icon {
@@ -219,35 +219,78 @@ body {
 
 /* Menu */
 .menu {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 15px;
-    width: 100%;
-    max-width: 300px;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    grid-template-rows: 94px 94px 114px;
+    column-gap: 8px;
+    width: 216px;
+    max-width: 100%;
+    position: relative;
 }
 
 .menu-item {
+    position: relative;
+    grid-column: span 2;
+    align-self: start;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 8px;
     cursor: pointer;
-    padding: 12px 40px;
-    transition: all 0.2s ease;
+    padding: 18px 8px;
+    transition: transform 0.2s ease, color 0.2s ease;
     width: 100%;
-    max-width: 200px;
-    border: 0.01px solid #555;
-    border-radius: 8px;
+    aspect-ratio: 100 / 110;
+    border: 0;
     background: transparent;
-    box-shadow: 0 3px 6px rgba(0, 0, 0, 0.15);
+    color: #255a5b;
+    font: inherit;
+    isolation: isolate;
 }
 
-.menu-item:hover {
-    background: #555;
+.menu-item[data-screen="play"],
+.menu-item[data-screen="more"] {
+    grid-column: 2 / span 2;
 }
 
-.menu-item:hover span {
-    color: var(--background);
+.menu-item[data-screen="play"] {
+    color: #ffffff;
+}
+
+.menu-shape {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: -1;
+    overflow: visible;
+    fill: #f0f8f6;
+    stroke: #d0e3df;
+    stroke-width: 1.5;
+    filter: drop-shadow(0 3px 2px rgba(26, 78, 71, 0.16));
+    transition: fill 0.2s ease, stroke 0.2s ease;
+}
+
+.menu-item[data-screen="play"] .menu-shape {
+    fill: #176f6c;
+    stroke: #176f6c;
+}
+
+.menu-item:hover .menu-shape {
+    fill: #e0f0ec;
+    stroke: #8ecfc6;
+}
+
+.menu-item[data-screen="play"]:hover .menu-shape {
+    fill: #125c59;
+    stroke: #125c59;
+}
+
+.menu-item:focus-visible {
+    outline: 3px solid #008577;
+    outline-offset: 4px;
+    border-radius: 20px;
 }
 
 .menu-item:active {
@@ -256,9 +299,13 @@ body {
 
 .menu-item span {
     font-size: 18px;
-    font-weight: 500;
-    color: var(--text-color);
-    letter-spacing: 0.5px;
+    font-weight: 600;
+}
+
+.menu-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
 }
 
 .menu-hex-icon {
@@ -921,14 +968,6 @@ body {
         font-size: 36px;
     }
     
-    .menu-item span {
-        font-size: 20px;
-    }
-    
-    .logo-container {
-        margin-bottom: 60px;
-    }
-
     .hex-cell {
         width: 70px;
         height: 80px;
@@ -936,13 +975,6 @@ body {
 
     .game-stat .stat-value {
         font-size: 22px;
-    }
-}
-
-@media (min-height: 800px) {
-    .logo-container {
-        margin-top: 100px;
-        margin-bottom: 150px;
     }
 }
 

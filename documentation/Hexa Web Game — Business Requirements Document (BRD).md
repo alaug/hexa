@@ -41,7 +41,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 
 * **Visual Identity:** Light off-white background (`#F5F5F5` / `#FAFAFA`) accented with subtle decorative clusters of small mint/teal (`#A8D5CE`) hexagons in the corners/margins.  
 * **Logo & Title:** Minimalist hexagon icon (thin dark outline with subtle geometric shading) paired with the title **Hexa** in a clean, thin sans-serif typeface.  
-* **Main Menu:** Centered vertical list of four navigation items:  
+* **Main Menu:** Centered honeycomb of rounded, pointy-top hexagonal buttons with icons above their labels. `Play` sits at the top in solid dark teal with white content; `Stats` and `Tutorial` sit side by side beneath it; `More` sits centered at the bottom. Secondary buttons use pale mint fills, subtle teal borders/shadows, and dark teal content. All four buttons support touch, pointer, and visible keyboard focus:
   1. `Play` — Launches a new game session immediately.  
   2. `Stats` — Opens player performance history.  
   3. `Tutorial` — Opens instructions on game rules and power-ups.  
