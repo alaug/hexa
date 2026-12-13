@@ -13,8 +13,8 @@ test('color changes randomly select any of the other available colors', () => {
         for (const value of [0, 0.25, 0.5, 0.75, 0.999999]) {
             randomValue = value;
             tile.color = color;
-            tile.nextChange = 1500;
-            round.tick(1500);
+            tile.nextChange = RULES.cycle;
+            round.tick(RULES.cycle);
             assert.notEqual(tile.color, color);
             selected.add(tile.color);
         }
@@ -27,15 +27,16 @@ test('delayed ticks select a random color and preserve the change schedule', () 
     const round = new HexRound(7, 1, 0, () => randomValue);
     const tile = round.tiles[0];
     randomValue = 0.5;
+    tile.nextChange = RULES.cycle;
     round.tick(4000);
     assert.equal(tile.color, 3);
-    assert.equal(tile.nextChange, 5250);
+    assert.equal(tile.nextChange, 5400);
     randomValue = 0.999999;
-    round.tick(5249);
+    round.tick(5399);
     assert.equal(tile.color, 3);
-    round.tick(5250);
+    round.tick(5400);
     assert.equal(tile.color, 2);
-    assert.equal(tile.nextChange, 6750);
+    assert.equal(tile.nextChange, 7200);
 });
 
 test('a freeze locks color, can be renewed, then automatically thaws and resumes cycling', () => {
@@ -49,7 +50,7 @@ test('a freeze locks color, can be renewed, then automatically thaws and resumes
     assert.equal(round.tick(6499), false);
     assert.equal(round.tick(6500), true);
     assert.equal(tile.frozenUntil, 0);
-    round.tick(8000);
+    round.tick(8300);
     assert.equal(tile.color, 1);
 });
 

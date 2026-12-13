@@ -272,7 +272,7 @@ class HexaApp {
                 this.startLesson(1, now);
             }
             this.refresh(now);
-            this.clock = setInterval(() => this.refresh(performance.now()), 350);
+            this.clock = setInterval(() => this.refresh(performance.now()), 80);
         }
     }
 

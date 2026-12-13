@@ -1,6 +1,6 @@
 const HEX_COLORS = ['orange', 'green', 'blue', 'purple', 'pink'];
 const RULES = Object.freeze({
-    round: 20000, freeze: 3500, cycle: 1500, fast: 10000,
+    round: 20000, freeze: 3500, cycle: 1800, fast: 10000,
     basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000
 });
 const STARTING_INVENTORY = Object.freeze({ time: 0, skip: 3, thaw: 14 });
@@ -11,7 +11,7 @@ class HexRound {
         this.rows = count === 19 ? [3, 4, 5, 4, 3] : [2, 3, 2];
         this.tiles = Array.from({ length: count }, () => ({
             color: Math.floor(random() * HEX_COLORS.length),
-            nextChange: now + RULES.cycle * (0.5 + random()),
+            nextChange: now + RULES.cycle * (0.25 + random()),
             frozenUntil: 0
         }));
         const available = this.tiles.map((_, i) => i);
