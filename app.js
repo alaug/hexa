@@ -167,6 +167,9 @@ class HexaApp {
         this.applySettings();
         this.navigateTo(location.hash.slice(1), false);
         history.replaceState({ screen: this.currentScreen }, '');
+        window.addEventListener('pageshow', () => {
+            if (this.currentScreen === 'home') this.animateHomeLogo();
+        });
     }
 
     bindControls() {
@@ -249,7 +252,10 @@ class HexaApp {
             item.inert = item !== screen;
         });
         if (push) history.pushState({ screen: this.currentScreen }, '', `#${this.currentScreen}`);
-        if (this.currentScreen === 'home') this.startHomeClusterAnimation();
+        if (this.currentScreen === 'home') {
+            this.startHomeClusterAnimation();
+            this.animateHomeLogo();
+        }
         const now = performance.now();
         if (this.currentScreen === 'stats') {
             const s = this.stats;
@@ -274,6 +280,17 @@ class HexaApp {
     saveProgress() {
         save('hexaStats', this.stats);
         save('hexaInventory', this.inventory);
+    }
+
+    animateHomeLogo() {
+        const logo = $('#home-screen .logo-container');
+        if (!logo) return;
+        cancelAnimationFrame(this.homeLogoFrame);
+        logo.classList.remove('logo-animating');
+        void logo.offsetWidth;
+        this.homeLogoFrame = requestAnimationFrame(() => {
+            logo.classList.add('logo-animating');
+        });
     }
 
     startHomeClusterAnimation() {

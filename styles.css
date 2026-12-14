@@ -162,7 +162,7 @@ body {
     stroke-dashoffset: 101;
 }
 
-#home-screen.active .hex-logo-stroke {
+.logo-container.logo-animating .hex-logo-stroke {
     animation: hex-logo-draw 750ms ease-in-out 150ms both;
 }
 
@@ -170,7 +170,7 @@ body {
     transform: translateY(0px);
 }
 
-#home-screen.active .hex-logo-fill-sweep {
+.logo-container.logo-animating .hex-logo-fill-sweep {
     animation: hex-logo-fill 300ms ease-out 900ms both;
 }
 
@@ -184,7 +184,7 @@ body {
     mask-position: 100% 0;
 }
 
-#home-screen.active .logo-title {
+.logo-container.logo-animating .logo-title {
     /* The eased stroke finishes its second edge just after 450ms. */
     animation: hex-title-fade 600ms ease-out 451ms both;
 }
@@ -1158,7 +1158,7 @@ body {
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
         .hex-wipe-overlay { animation-duration: 1ms; }
         .confetti-piece { animation-duration: 1ms; }
-        #home-screen.active .hex-logo-stroke,
-        #home-screen.active .hex-logo-fill-sweep,
-        #home-screen.active .logo-title { animation-duration: 1ms; animation-delay: 0ms; }
+        .logo-container.logo-animating .hex-logo-stroke,
+        .logo-container.logo-animating .hex-logo-fill-sweep,
+        .logo-container.logo-animating .logo-title { animation-duration: 1ms; animation-delay: 0ms; }
     }
