@@ -3,6 +3,13 @@ const $$ = selector => [...document.querySelectorAll(selector)];
 const SYMBOLS = ['+', '=', '~', '#', '*'];
 const WIPE_ORIGINS = ['bottom-right', 'bottom-left', 'top-left', 'top-right', 'left', 'right'];
 const BOARD_WIPE_ORIGINS = WIPE_ORIGINS;
+const EDGE_ORIGINS = ['right', 'bottom-right', 'bottom-left', 'left', 'top-left', 'top-right'];
+
+function wipeOriginFromVector(dx, dy) {
+    const angle = Math.atan2(dy, dx);
+    const sector = Math.floor(((angle + Math.PI * 2 + Math.PI / 6) % (Math.PI * 2)) / (Math.PI / 3));
+    return EDGE_ORIGINS[sector];
+}
 const THEMES = [
     ['#F7931E', '#8CC63F', '#29ABE2', '#7B8CDE', '#DF438E'],
     ['#F5A623', '#7ED4D1', '#EC8C99', '#8FD47E', '#9267BC'],
@@ -101,8 +108,13 @@ class BoardView {
                 return angleA - angleB;
             });
         const center = positions.find(position => !position.x && !position.y);
-        const order = [topRight, ...clockwise, center];
-        order.filter(Boolean).forEach(({ cell }, index) => {
+        const order = [topRight, ...clockwise, center].filter(Boolean);
+        order.forEach((position, index) => {
+            const { cell } = position;
+            const prev = index > 0 ? order[index - 1] : null;
+            cell.dataset.wipeOrigin = prev
+                ? wipeOriginFromVector(prev.x - position.x, prev.y - position.y)
+                : 'top-left';
             cell.classList.add('entering');
             cell.style.setProperty('--entrance-duration', `${duration}ms`);
             cell.style.setProperty('--entrance-delay', `${initialDelay + index * 95}ms`);
@@ -139,7 +151,7 @@ class BoardView {
                 const previous = cell.dataset.color;
                 this.paint(cell, color);
                 cell.setAttribute('aria-label', `Tile ${i + 1}, ${HEX_COLORS[color]} (${SYMBOLS[color]})`);
-                if (previous) {
+                if (previous && !cell.classList.contains('entering')) {
                     cell.style.setProperty('--previous', `var(--hex-${previous})`);
                     cell.dataset.wipeOrigin = BOARD_WIPE_ORIGINS[Math.floor(Math.random() * BOARD_WIPE_ORIGINS.length)];
                     cell.classList.add('wiping');
@@ -210,7 +222,9 @@ class HexaApp {
             };
             grid.onanimationend = event => {
                 if (event.animationName === 'tile-wipe') event.target.classList.remove('wiping');
-                if (event.animationName === 'tile-enter') event.target.classList.remove('entering');
+                if (event.animationName === 'tile-enter' || event.animationName === 'tile-enter-wipe') {
+                    event.target.classList.remove('entering');
+                }
             };
         });
         $$('.power-up').forEach(btn => btn.onclick = () => {

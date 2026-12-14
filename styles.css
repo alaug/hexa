@@ -1066,23 +1066,39 @@ body {
         --wipe-from: 100% 50%;
         --wipe-to: 0% 50%;
     }
-    .tile.wiping::after {
-        background: var(--previous);
-        animation: tile-wipe 500ms ease-out forwards;
-    }
-    .tile.wiping::after {
+    .tile.wiping::after, .game-board .tile.entering::after {
         -webkit-mask-image: linear-gradient(var(--wipe-direction, 150deg), #000 50%, transparent 50%);
         mask-image: linear-gradient(var(--wipe-direction, 150deg), #000 50%, transparent 50%);
         -webkit-mask-size: 200% 200%;
         mask-size: 200% 200%;
     }
+    .tile.wiping::after {
+        background: var(--previous);
+        animation: tile-wipe 500ms ease-out forwards;
+    }
     @keyframes tile-wipe {
+        from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
+        to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
+    }
+    @keyframes tile-enter-wipe {
         from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
         to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
     }
     .tile.entering {
         pointer-events: none;
         animation: tile-enter var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
+    }
+    .game-board .tile.entering {
+        animation: none;
+    }
+    .game-board .tile.entering::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+        background: var(--background);
+        clip-path: var(--hex);
+        animation: tile-enter-wipe var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
     }
     @keyframes tile-enter {
         from { opacity: 0; }

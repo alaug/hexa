@@ -266,3 +266,60 @@ test('only usable boosters spend stock; skips do not score and expired sessions 
     assert.equal(run.use('skip', run.deadline), false);
     assert.deepEqual(run.inventory, { time: 0, skip: 4, thaw: 4 });
 });
+
+test('gameboard entrance assigns each hexagon its wipe direction and ignores color-change wipes while entering', () => {
+    class Element {
+        constructor() {
+            this.children = [];
+            this.dataset = {};
+            this.attributes = {};
+            this.classes = new Set();
+            this.textContent = '';
+            this.style = {
+                properties: {},
+                setProperty(name, value) { this.properties[name] = value; },
+                removeProperty(name) { delete this.properties[name]; }
+            };
+            this.classList = {
+                contains: name => this.classes.has(name),
+                toggle: (name, force) => force ? this.classes.add(name) : this.classes.delete(name),
+                add: name => this.classes.add(name),
+                remove: name => this.classes.delete(name)
+            };
+        }
+        append(child) { this.children.push(child); }
+        replaceChildren() { this.children = []; }
+        get firstChild() { return this.children[0]; }
+        setAttribute(name, value) { this.attributes[name] = String(value); }
+        getAttribute(name) { return this.attributes[name]; }
+    }
+
+    const board = new Element();
+    const indicator = new Element();
+    const screen = { querySelector: selector => selector === '.game-board' ? board : indicator };
+    const { BoardView } = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ BoardView });',
+        {
+            HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
+            RULES,
+            document: { createElement: () => new Element(), addEventListener() {} },
+            performance: { now: () => 0 }
+        }
+    );
+    const round = new HexRound(7, 1, 0, () => 0);
+    const view = new BoardView(screen, round, true);
+    assert.deepEqual(Array.from(view.cells, cell => cell.dataset.wipeOrigin), [
+        'bottom-left',  // top-left (0)
+        'top-left',     // top-right (1)
+        'bottom-right', // leftmost (2)
+        'top-left',     // center (3)
+        'top-left',     // rightmost (4)
+        'right',        // bottom-left (5)
+        'top-right'     // bottom-right (6)
+    ]);
+
+    round.tiles[5].color = 2;
+    view.update();
+    assert.equal(view.cells[5].dataset.wipeOrigin, 'right');
+    assert.equal(view.cells[5].classList.contains('wiping'), false);
+});
