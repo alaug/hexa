@@ -669,6 +669,62 @@ body {
     border-radius: 50%;
 }
 
+/* Games Section */
+.games-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    padding: 12px 0;
+}
+
+.game-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 80px;
+    text-decoration: none;
+    color: var(--text-color);
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.2s ease;
+}
+
+.game-tile:hover {
+    transform: translateY(-2px);
+}
+
+.game-tile:active {
+    transform: scale(0.96);
+}
+
+.game-tile:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 6px;
+    border-radius: 16px;
+}
+
+.game-tile-icon-wrap {
+    width: 72px;
+    height: 72px;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+    display: block;
+}
+
+.game-tile-icon {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.game-tile-name {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-color);
+    text-align: center;
+}
+
 /* About Section */
 .about-section {
     display: flex;
