@@ -249,10 +249,7 @@ class HexaApp {
             item.inert = item !== screen;
         });
         if (push) history.pushState({ screen: this.currentScreen }, '', `#${this.currentScreen}`);
-        if (this.currentScreen === 'home') {
-            this.startHomeClusterAnimation();
-            this.animateHomeLogo();
-        }
+        if (this.currentScreen === 'home') this.startHomeClusterAnimation();
         const now = performance.now();
         if (this.currentScreen === 'stats') {
             const s = this.stats;
@@ -277,14 +274,6 @@ class HexaApp {
     saveProgress() {
         save('hexaStats', this.stats);
         save('hexaInventory', this.inventory);
-    }
-
-    animateHomeLogo() {
-        const logo = $('#home-screen .logo-container');
-        if (!logo) return;
-        logo.classList.remove('logo-animating');
-        void logo.getBoundingClientRect();
-        logo.classList.add('logo-animating');
     }
 
     startHomeClusterAnimation() {
