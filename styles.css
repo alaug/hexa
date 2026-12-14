@@ -247,6 +247,7 @@ body {
     color: #255a5b;
     font: inherit;
     isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .menu-item[data-screen="play"],
@@ -288,9 +289,12 @@ body {
 }
 
 .menu-item:focus-visible {
-    outline: 3px solid #008577;
-    outline-offset: 4px;
-    border-radius: 20px;
+    outline: none;
+}
+
+.menu-item:focus-visible .menu-shape {
+    stroke: #e76f51;
+    stroke-width: 4;
 }
 
 .menu-item:active {
