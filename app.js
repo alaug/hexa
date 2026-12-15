@@ -53,6 +53,7 @@ class BoardView {
         this.round = round;
         this.cells = [];
         this.targetCells = [];
+        this.entranceDuration = 0;
         this.indicator = screen.querySelector('.pattern-indicator');
         for (const mini of [false, true]) {
             const grid = screen.querySelector(mini ? '.pattern-indicator' : '.game-board');
@@ -87,7 +88,8 @@ class BoardView {
             }
             if (animateEntrance || expanding) {
                 const initialBoardEntrance = animateEntrance && !mini;
-                this.animateExpansion(positions, initialBoardEntrance ? 425 : 420, initialBoardEntrance ? 300 : 0);
+                const duration = this.animateExpansion(positions, initialBoardEntrance ? 425 : 420, initialBoardEntrance ? 300 : 0);
+                if (initialBoardEntrance) this.entranceDuration = duration;
             }
             if (mini) {
                 grid.setAttribute('role', 'img');
@@ -119,6 +121,7 @@ class BoardView {
             cell.style.setProperty('--entrance-duration', `${duration}ms`);
             cell.style.setProperty('--entrance-delay', `${initialDelay + index * 95}ms`);
         });
+        return initialDelay + (order.length - 1) * 95 + duration;
     }
 
     paint(cell, color) {
@@ -229,6 +232,7 @@ class HexaApp {
         });
         $$('.power-up').forEach(btn => btn.onclick = () => {
             const now = performance.now();
+            if (now < (this.gameReadyAt || 0)) return;
             if (this.run?.use(btn.dataset.type, now)) {
                 this.stats.powerUpsUsed++;
                 this.saveProgress();
@@ -259,6 +263,7 @@ class HexaApp {
         this.stopHomeClusterAnimation();
         $$('.confetti-burst').forEach(el => el.remove());
         this.run = this.lesson = this.view = null;
+        this.gameReadyAt = 0;
         this.screen = screen;
         this.currentScreen = screen.id.replace('-screen', '');
         $$('.screen').forEach(item => {
@@ -426,6 +431,7 @@ class HexaApp {
     tap(index) {
         const now = performance.now();
         if (this.run) {
+            if (now < (this.gameReadyAt || 0)) return;
             const prevRound = this.run.round;
             const frozenCells = this.frozenCells(prevRound, now, index);
             const cleared = this.run.tap(index, now);
@@ -453,8 +459,20 @@ class HexaApp {
         let round;
         if (this.run) {
             const run = this.run;
-            run.tick(now);
-            const seconds = Math.max(0, Math.ceil((run.deadline - now) / 1000));
+            round = run.round;
+            if (this.currentScreen === 'play' && !this.view) {
+                this.view = new BoardView(this.screen, round, true);
+                const entranceDelay = this.view.entranceDuration;
+                this.gameReadyAt = now + entranceDelay;
+                run.started += entranceDelay;
+                run.deadline += entranceDelay;
+                round.tiles.forEach(tile => { tile.nextChange += entranceDelay; });
+            }
+            const gameReady = now >= (this.gameReadyAt || 0);
+            if (gameReady) run.tick(now);
+            const seconds = gameReady
+                ? Math.max(0, Math.ceil((run.deadline - now) / 1000))
+                : RULES.round / 1000;
             setText($('#game-time'), seconds);
             $('#game-time').classList.toggle('urgent', seconds <= 5);
             setText($('#game-score'), run.score);
@@ -464,7 +482,7 @@ class HexaApp {
             for (const btn of $$('.power-up')) {
                 const type = btn.dataset.type;
                 setText(btn.querySelector('.power-count'), this.inventory[type]);
-                btn.disabled = !run.running || !this.inventory[type] ||
+                btn.disabled = !gameReady || !run.running || !this.inventory[type] ||
                     (type === 'thaw' && !run.round.tiles.some(tile => tile.frozenUntil));
             }
             if (!run.running) {

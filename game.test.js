@@ -323,3 +323,85 @@ test('gameboard entrance assigns each hexagon its wipe direction and ignores col
     assert.equal(view.cells[5].dataset.wipeOrigin, 'right');
     assert.equal(view.cells[5].classList.contains('wiping'), false);
 });
+
+test('game starts its color cycles and countdown after the final entrance tile completes', () => {
+    class Element {
+        constructor() {
+            this.children = [];
+            this.dataset = {};
+            this.attributes = {};
+            this.classes = new Set();
+            this.textContent = '';
+            this.hidden = false;
+            this.disabled = false;
+            this.style = {
+                properties: {},
+                setProperty(name, value) { this.properties[name] = value; },
+                removeProperty(name) { delete this.properties[name]; }
+            };
+            this.classList = {
+                contains: name => this.classes.has(name),
+                toggle: (name, force) => force ? this.classes.add(name) : this.classes.delete(name),
+                add: name => this.classes.add(name),
+                remove: name => this.classes.delete(name)
+            };
+        }
+        append(child) { this.children.push(child); }
+        replaceChildren() { this.children = []; }
+        get firstChild() { return this.children[0]; }
+        querySelector() { return new Element(); }
+        setAttribute(name, value) { this.attributes[name] = String(value); }
+        getAttribute(name) { return this.attributes[name]; }
+    }
+
+    const board = new Element();
+    const indicator = new Element();
+    const gameTime = new Element();
+    const gameScore = new Element();
+    const gameCombo = new Element();
+    const screen = { querySelector: selector => selector === '.game-board' ? board : indicator };
+    const document = {
+        addEventListener() {},
+        createElement: () => new Element(),
+        querySelector: selector => ({
+            '#game-time': gameTime,
+            '#game-score': gameScore,
+            '#game-combo': gameCombo
+        })[selector],
+        querySelectorAll: () => []
+    };
+    const { HexaApp } = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ HexaApp });',
+        {
+            HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
+            RULES,
+            document,
+            performance: { now: () => 0 }
+        }
+    );
+    const run = new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
+    const firstChangeAt = run.round.tiles[0].nextChange;
+    const app = Object.create(HexaApp.prototype);
+    Object.assign(app, {
+        currentScreen: 'play',
+        screen,
+        run,
+        view: null,
+        gameReadyAt: 0,
+        inventory: run.inventory
+    });
+
+    app.refresh(0);
+    assert.equal(app.view.entranceDuration, 1295);
+    assert.equal(app.gameReadyAt, 1295);
+    assert.equal(run.deadline, RULES.round + 1295);
+    assert.equal(run.round.tiles[0].nextChange, firstChangeAt + 1295);
+    assert.equal(gameTime.textContent, 20);
+
+    app.refresh(app.gameReadyAt - 1);
+    assert.equal(run.round.tiles[0].color, 0);
+    assert.equal(gameTime.textContent, 20);
+
+    app.refresh(firstChangeAt + 1295);
+    assert.equal(run.round.tiles[0].color, 1);
+});
