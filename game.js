@@ -1,7 +1,7 @@
 const HEX_COLORS = ['orange', 'green', 'blue', 'purple', 'pink'];
 const RULES = Object.freeze({
     round: 20000, freeze: 3500, cycle: 1900, fast: 10000,
-    basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000
+    basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000, maxExpandedTargets: 5
 });
 const STARTING_INVENTORY = Object.freeze({ time: 5, skip: 5, thaw: 5 });
 
@@ -83,10 +83,15 @@ class HexRun {
 
     startRound(now) {
         const expanded = this.score >= RULES.expandAt;
-        this.round = new HexRound(expanded ? 19 : 7, expanded || this.clears >= 2 ? 2 : 1, now, this.random);
+        this.round = new HexRound(expanded ? 19 : 7, this.targetCount(expanded), now, this.random);
         this.started = now;
         this.deadline = now + RULES.round;
         this.accurate = true;
+    }
+
+    targetCount(expanded) {
+        if (expanded) return 2 + Math.floor(this.random() * (RULES.maxExpandedTargets - 1));
+        return this.clears >= 2 ? 2 : 1;
     }
 
     advanceRound(now) {
@@ -98,7 +103,7 @@ class HexRun {
             return;
         }
         this.round.thawAfterMatch(now);
-        this.round.setTargets(expanded || this.clears >= 2 ? 2 : 1);
+        this.round.setTargets(this.targetCount(expanded));
         this.started = now;
         this.deadline = now + RULES.round;
         this.accurate = true;

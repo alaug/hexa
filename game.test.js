@@ -489,6 +489,67 @@ test('combos cap at x5; every fifth clear awards inventory and score 55 expands 
     }
 });
 
+test('the large grid generates two to five distinct targets on starts, skips and subsequent rounds', () => {
+    let random = 0;
+    const run = new HexRun(0, { ...STARTING_INVENTORY }, () => random);
+    for (const [value, count] of [[0, 2], [0.25, 3], [0.5, 4], [0.999999, 5]]) {
+        random = value;
+        run.score = 55;
+        run.startRound(0);
+        assert.equal(run.round.tiles.length, 19);
+        assert.equal(run.round.targets.length, count);
+        assert.equal(new Set(run.round.targets.map(target => target.index)).size, count);
+        const board = run.round;
+        assert.equal(run.use('skip', 0), true);
+        assert.equal(run.round.targets.length, count);
+        const skippedBoard = run.round;
+        run.advanceRound(0);
+        assert.equal(run.round, skippedBoard);
+        assert.notEqual(run.round, board);
+        assert.equal(run.round.targets.length, count);
+        assert.equal(new Set(run.round.targets.map(target => target.index)).size, count);
+    }
+
+    run.score = 0;
+    run.clears = 0;
+    run.startRound(0);
+    assert.equal(run.round.targets.length, 1);
+    run.clears = 1;
+    run.advanceRound(0);
+    assert.equal(run.round.targets.length, 1);
+    run.clears = 2;
+    run.advanceRound(0);
+    assert.equal(run.round.targets.length, 2);
+});
+
+test('five targets must all be frozen in the right colors to clear and are recorded in stats', () => {
+    const h = statsHarness();
+    h.app.navigateTo('play', false);
+    const run = h.app.run;
+    run.random = () => 0.999999;
+    run.score = 55;
+    run.startRound(0);
+    const round = run.round;
+    assert.equal(round.targets.length, 5);
+    round.tiles.forEach(tile => { tile.nextChange = 100000; });
+    for (const target of round.targets) round.tiles[target.index].color = target.color;
+    for (const target of round.targets.slice(0, -1)) {
+        h.app.tap(target.index);
+        assert.equal(run.clears, 0);
+        assert.equal(h.app.stats.mostHexagonsInMatch, 0);
+    }
+    const last = round.targets.at(-1);
+    round.tiles[last.index].color = (last.color + 1) % 5;
+    h.app.tap(last.index);
+    assert.equal(run.clears, 0);
+    round.tiles[last.index].color = last.color;
+    h.app.tap(last.index);
+    assert.equal(run.clears, 1);
+    assert.equal(run.round, round);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 5);
+    assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatch, 5);
+});
+
 test('speed cutoff uses elapsed round time, not remaining time', () => {
     for (const [elapsed, multiplier] of [[10000, 2], [10001, 1]]) {
         const run = newRun();
