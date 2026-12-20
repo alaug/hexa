@@ -421,10 +421,6 @@ body {
     text-align: center;
 }
 
-.stat-card.wide {
-    grid-column: span 2;
-}
-
 .stat-value {
     font-size: 32px;
     font-weight: 700;
@@ -686,6 +682,8 @@ body {
     text-decoration: none;
     color: var(--text-color);
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
     transition: transform 0.2s ease;
 }
 
@@ -693,8 +691,8 @@ body {
     transform: translateY(-2px);
 }
 
-.game-tile:active {
-    transform: scale(0.96);
+.game-tile:focus:not(:focus-visible) {
+    outline: none;
 }
 
 .game-tile:focus-visible {

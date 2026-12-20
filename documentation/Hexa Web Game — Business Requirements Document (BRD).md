@@ -85,8 +85,8 @@ Each new game, including replay, resets all three power-up counts to `5`. Counts
 
 ## **FR-6: Supporting Screens**
 
-* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, and Power-Ups Used.  
-* **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, and version/credits.
+* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, Power-Ups Used, Games Without Extras, Days Since Last Game, and Most Hexagons in a Match. Games Without Extras counts starts that never use a booster, including abandoned runs; using a booster removes that run from the count. Days Since Last Game uses local calendar days since the latest Play start and shows a dash until a game is started. Most Hexagons in a Match is the largest number of distinct hexagons still selected (frozen) when a player successfully matches a pattern; unsuccessful matches and tutorial practice do not count. It starts at 0.
+* **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, version/credits, and the Games tab. Selecting a Games tile does not leave a selection highlight; keyboard focus remains visible.
 
 ### **FR-6.1: Interactive Tutorial Experience**
 
@@ -130,4 +130,4 @@ The following mechanics require confirmation and design tuning during implementa
 * The first two clears require one target each; subsequent rounds require two simultaneous matches. A new round uses the 19-tile board at scores of 55 or more. There is no third tier.
 * A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.
 * First-time inventory is 0 +Time, 3 Skips, and 14 Thaws. +Time adds 10 seconds; Skip starts a new 20-second round without points; Thaw releases all frozen tiles and is not spent on an empty board. Every fifth clear in one run grants one of each booster. Balances carry over between runs.
-* Games Played counts starts (including abandoned runs). Clears, score records, and booster usage are saved as they happen. Tutorial practice never spends inventory or changes stats.
+* Games Played counts starts (including abandoned runs). Clears, score records, and booster usage are saved as they happen. Tutorial practice never spends inventory or changes stats. Games Without Extras is updated immediately when a run first spends a booster; subsequent boosters in that run do not change it again. For older saved stats, prior games are counted as booster-free only if the old stats show that no booster was ever used; otherwise their booster-free status is unknown and starts at zero for new games. The date of older games is unavailable and is shown as a dash until a new game starts. Older Most Hexagons in a Match values based on board size are discarded because historical selections were not recorded.

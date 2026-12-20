@@ -16,7 +16,10 @@ const THEMES = [
     ['#6B9370', '#B5D4A1', '#A8CEE2', '#D4C89E', '#BB7098'],
     ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA']
 ];
-const EMPTY_STATS = { gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0 };
+const EMPTY_STATS = {
+    gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+    gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
+};
 const PROMPTS = [
     'Tap and freeze three hexagons.',
     'Freeze some hexagons and let them thaw.',
@@ -45,6 +48,12 @@ function save(key, data) {
 
 function setText(element, text) {
     if (element.textContent !== String(text)) element.textContent = text;
+}
+
+function daysSinceLastGame(lastGameAt, now = Date.now()) {
+    if (lastGameAt === null || lastGameAt === undefined) return '\u2014';
+    const day = date => Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000;
+    return Math.max(0, day(new Date(now)) - day(new Date(lastGameAt)));
 }
 
 // Both grids use the same row order so position i always maps to position i.
@@ -173,7 +182,15 @@ class BoardView {
 
 class HexaApp {
     constructor() {
-        this.stats = readStored('hexaStats', EMPTY_STATS);
+        const storedStats = readStored('hexaStats', {});
+        this.stats = { ...EMPTY_STATS, ...storedStats };
+        if (storedStats.gamesWithoutExtras === undefined && storedStats.gamesPlayed > 0 && storedStats.powerUpsUsed === 0) {
+            this.stats.gamesWithoutExtras = storedStats.gamesPlayed;
+        }
+        if (storedStats.mostHexagonsInMatch !== undefined && storedStats.mostHexagonsInMatchVersion === undefined) {
+            this.stats.mostHexagonsInMatch = 0;
+            save('hexaStats', this.stats);
+        }
         this.inventory = readStored('hexaInventory', STARTING_INVENTORY);
         this.settings = readStored('hexaSettings', { symbols: false });
         this.clusterWipes = new WeakMap();
@@ -235,6 +252,10 @@ class HexaApp {
             if (now < (this.gameReadyAt || 0)) return;
             if (this.run?.use(btn.dataset.type, now)) {
                 this.stats.powerUpsUsed++;
+                if (!this.run.usedExtras) {
+                    this.run.usedExtras = true;
+                    this.stats.gamesWithoutExtras = Math.max(0, (this.stats.gamesWithoutExtras ?? 0) - 1);
+                }
                 this.saveProgress();
             }
             this.refresh(now);
@@ -277,14 +298,16 @@ class HexaApp {
         }
         const now = performance.now();
         if (this.currentScreen === 'stats') {
-            const s = this.stats;
-            const values = [s.gamesPlayed, s.highScore, s.roundsCleared, `x${s.highestMultiplier}`, s.powerUpsUsed];
-            $$('.stat-card .stat-value').forEach((el, i) => setText(el, values[i]));
+            this.renderStats();
+            this.clock = setInterval(() => this.renderStats(), 60000);
         } else if (this.currentScreen === 'play' || this.currentScreen === 'tutorial') {
             if (this.currentScreen === 'play') {
                 this.inventory = { ...STARTING_INVENTORY };
                 this.run = new HexRun(now, this.inventory);
+                this.run.usedExtras = false;
                 this.stats.gamesPlayed++;
+                this.stats.gamesWithoutExtras = (this.stats.gamesWithoutExtras ?? 0) + 1;
+                this.stats.lastGameAt = Date.now();
                 this.saveProgress();
                 $('#game-result').hidden = true;
                 screen.querySelector('.game-board').hidden = false;
@@ -294,6 +317,17 @@ class HexaApp {
             this.refresh(now);
             this.clock = setInterval(() => this.refresh(performance.now()), 80);
         }
+    }
+
+    renderStats() {
+        const s = this.stats;
+        const values = {
+            gamesPlayed: s.gamesPlayed, highScore: s.highScore, roundsCleared: s.roundsCleared,
+            highestMultiplier: `x${s.highestMultiplier}`, powerUpsUsed: s.powerUpsUsed,
+            gamesWithoutExtras: s.gamesWithoutExtras, daysSinceLastGame: daysSinceLastGame(s.lastGameAt),
+            mostHexagonsInMatch: s.mostHexagonsInMatch
+        };
+        $$('.stat-card').forEach(card => setText(card.querySelector('.stat-value'), values[card.dataset.stat]));
     }
 
     saveProgress() {
@@ -434,12 +468,14 @@ class HexaApp {
             if (now < (this.gameReadyAt || 0)) return;
             const prevRound = this.run.round;
             const frozenCells = this.frozenCells(prevRound, now, index);
+            const selectedHexagons = prevRound.tiles.filter((tile, i) => i === index || tile.frozenUntil > now).length;
             const cleared = this.run.tap(index, now);
             if (cleared) {
                 this.burstConfetti(frozenCells);
                 this.stats.roundsCleared++;
                 this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
+                this.stats.mostHexagonsInMatch = Math.max(this.stats.mostHexagonsInMatch ?? 0, selectedHexagons);
                 this.saveProgress();
             }
         } else if (this.lesson) {

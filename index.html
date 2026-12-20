@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261213-1">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20261214-4">
+    <link rel="stylesheet" href="styles.css?v=20261219-2">
 </head>
 <body>
     <div id="app">
@@ -188,25 +188,37 @@
                 </header>
                 <div class="screen-content">
                     <div class="stats-container">
-                        <div class="stat-card">
+                        <div class="stat-card" data-stat="gamesPlayed">
                             <div class="stat-value">0</div>
                             <div class="stat-label">Games Played</div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card" data-stat="highScore">
                             <div class="stat-value">0</div>
                             <div class="stat-label">High Score</div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card" data-stat="roundsCleared">
                             <div class="stat-value">0</div>
                             <div class="stat-label">Rounds Cleared</div>
                         </div>
-                        <div class="stat-card">
+                        <div class="stat-card" data-stat="highestMultiplier">
                             <div class="stat-value">x1</div>
                             <div class="stat-label">Highest Multiplier</div>
                         </div>
-                        <div class="stat-card wide">
+                        <div class="stat-card" data-stat="powerUpsUsed">
                             <div class="stat-value">0</div>
                             <div class="stat-label">Power-Ups Used</div>
+                        </div>
+                        <div class="stat-card" data-stat="gamesWithoutExtras">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Games Without Extras</div>
+                        </div>
+                        <div class="stat-card" data-stat="daysSinceLastGame">
+                            <div class="stat-value">&mdash;</div>
+                            <div class="stat-label">Days Since Last Game</div>
+                        </div>
+                        <div class="stat-card" data-stat="mostHexagonsInMatch">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Most Hexagons in a Match</div>
                         </div>
                     </div>
                 </div>
@@ -347,7 +359,7 @@
             </div>
         </div>
     </div>
-    <script src="game.js?v=20261213-4"></script>
-    <script src="app.js?v=20261215-1"></script>
+    <script src="game.js?v=20261219-2"></script>
+    <script src="app.js?v=20261219-2"></script>
 </body>
 </html>

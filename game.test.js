@@ -6,6 +6,103 @@ const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
 
+function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
+    const stored = new Map();
+    if (savedStats) stored.set('hexaStats', JSON.stringify(savedStats));
+    const elements = new Map();
+    const screens = new Map();
+    const intervals = new Map();
+    let intervalId = 0;
+    let now = date;
+    let performanceTime = 0;
+    const cardNames = ['gamesPlayed', 'highScore', 'roundsCleared', 'highestMultiplier', 'powerUpsUsed',
+        'gamesWithoutExtras', 'daysSinceLastGame', 'mostHexagonsInMatch'];
+    const makeElement = () => {
+        const classes = new Set();
+        let text = '';
+        return {
+            get textContent() { return text; }, set textContent(value) { text = String(value); },
+            dataset: {}, children: [],
+            classList: {
+                contains(name) { return classes.has(name); },
+                toggle(name, force) { if (force) classes.add(name); else classes.delete(name); },
+                add(name) { classes.add(name); }, remove(name) { classes.delete(name); }
+            },
+            style: { setProperty() {} },
+            setAttribute() {}, append() {}, remove() {}, focus() {},
+            querySelector(selector) {
+                return this.children.find(child => child.selector === selector);
+            }
+        };
+    };
+    const element = key => {
+        if (!elements.has(key)) elements.set(key, makeElement());
+        return elements.get(key);
+    };
+    const screen = name => {
+        if (!screens.has(name)) {
+            const item = makeElement();
+            item.id = `${name}-screen`;
+            item.children.push({ ...makeElement(), selector: '.game-board' },
+                { ...makeElement(), selector: '.pattern-indicator' });
+            screens.set(name, item);
+        }
+        return screens.get(name);
+    };
+    const cards = cardNames.map(name => {
+        const card = makeElement();
+        card.dataset.stat = name;
+        const value = makeElement();
+        value.selector = '.stat-value';
+        card.children.push(value);
+        return card;
+    });
+    const boosters = ['time', 'skip', 'thaw'].map(type => {
+        const button = makeElement();
+        button.dataset.type = type;
+        return button;
+    });
+    const document = {
+        addEventListener() {}, documentElement: makeElement(), body: makeElement(),
+        createElement: makeElement,
+        getElementById: id => screen(id.replace('-screen', '')),
+        querySelector: selector => {
+            if (selector === '#home-screen') return screen('home');
+            return element(selector);
+        },
+        querySelectorAll: selector => ({
+            '.stat-card': cards, '.power-up': boosters,
+            '.screen': [...screens.values()]
+        })[selector] || []
+    };
+    for (const name of ['home', 'play', 'stats', 'tutorial', 'more']) screen(name);
+    const FakeDate = class extends Date { static now() { return now; } };
+    const { HexaApp } = vm.runInNewContext(
+        fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ HexaApp });',
+        {
+            Date: FakeDate, HexRun, HexRound, RULES, STARTING_INVENTORY, HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
+            document, window: { addEventListener() {} }, location: { hash: '#stats' },
+            history: { replaceState() {}, pushState() {} },
+            performance: { now: () => performanceTime },
+            localStorage: {
+                getItem: key => stored.get(key) ?? null,
+                setItem: (key, value) => stored.set(key, value)
+            },
+            setInterval: callback => { intervals.set(++intervalId, callback); return intervalId; },
+            clearInterval: id => intervals.delete(id),
+            requestAnimationFrame() {}, cancelAnimationFrame() {}, confirm: () => true
+        }
+    );
+    const app = new HexaApp();
+    app.refresh = () => {};
+    return {
+        app, boosters, stored, intervals, get date() { return now; }, set date(value) { now = value; },
+        set time(value) { performanceTime = value; },
+        values: () => Object.fromEntries(cards.map(card => [card.dataset.stat, card.children[0].textContent])),
+        reset: () => element('#reset-stats').onclick()
+    };
+}
+
 test('starting and replaying a game resets and persists every booster to five', () => {
     const stored = new Map();
     const screen = { id: 'play-screen', querySelector: () => ({ hidden: true }) };
@@ -39,6 +136,165 @@ test('starting and replaying a game resets and persists every booster to five', 
         assert.deepEqual({ ...app.inventory }, { time: 4, skip: 4, thaw: 5 });
     }
     assert.equal(app.stats.gamesPlayed, 2);
+});
+
+test('stats start empty, track starts and only the first booster in each run, and reset', () => {
+    const h = statsHarness();
+    assert.deepEqual(h.values(), {
+        gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', powerUpsUsed: '0',
+        gamesWithoutExtras: '0', daysSinceLastGame: '\u2014', mostHexagonsInMatch: '0'
+    });
+
+    h.app.navigateTo('play', false);
+    assert.equal(h.app.stats.gamesWithoutExtras, 1);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 0);
+    assert.equal(h.app.stats.lastGameAt, h.date);
+    h.boosters[2].onclick();
+    assert.equal(h.app.stats.gamesWithoutExtras, 1);
+    h.app.run.round.freeze(0, 0);
+    h.boosters[2].onclick();
+    h.boosters[0].onclick();
+    h.boosters[1].onclick();
+    assert.equal(h.app.stats.powerUpsUsed, 3);
+    assert.equal(h.app.stats.gamesWithoutExtras, 0);
+    assert.equal(JSON.parse(h.stored.get('hexaStats')).gamesWithoutExtras, 0);
+
+    h.app.navigateTo('play', false);
+    h.app.navigateTo('home', false);
+    h.app.navigateTo('play', false);
+    assert.equal(h.app.stats.gamesPlayed, 3);
+    assert.equal(h.app.stats.gamesWithoutExtras, 2);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 0);
+    h.app.navigateTo('stats', false);
+    assert.equal(h.values().daysSinceLastGame, '0');
+    assert.equal(h.values().gamesWithoutExtras, '2');
+
+    h.reset();
+    assert.deepEqual(JSON.parse(h.stored.get('hexaStats')), {
+        gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+        gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
+    });
+    h.app.navigateTo('stats', false);
+    assert.equal(h.values().daysSinceLastGame, '\u2014');
+    assert.equal(h.values().mostHexagonsInMatch, '0');
+});
+
+test('days since last game counts local calendar days and updates while stats is open', () => {
+    const first = new Date(2026, 11, 18, 23, 59).getTime();
+    const h = statsHarness(null, first);
+    h.app.navigateTo('play', false);
+    h.date = new Date(2026, 11, 19, 0, 1).getTime();
+    h.app.navigateTo('stats', false);
+    assert.equal(h.values().daysSinceLastGame, '1');
+    h.date = new Date(2026, 11, 22, 1).getTime();
+    for (const callback of h.intervals.values()) callback();
+    assert.equal(h.values().daysSinceLastGame, '4');
+    h.date = first - 86400000;
+    h.app.navigateTo('stats', false);
+    assert.equal(h.values().daysSinceLastGame, '0');
+    h.app.navigateTo('tutorial', false);
+    assert.equal(h.app.stats.gamesPlayed, 1);
+    assert.equal(h.app.stats.gamesWithoutExtras, 1);
+    assert.equal(h.app.stats.lastGameAt, first);
+});
+
+test('legacy stats infer known booster-free games without inventing dates or selection records', () => {
+    const noExtras = statsHarness({ gamesPlayed: 3, highScore: 55, roundsCleared: 8, highestMultiplier: 3, powerUpsUsed: 0 });
+    assert.equal(noExtras.app.stats.gamesWithoutExtras, 3);
+    assert.equal(noExtras.values().mostHexagonsInMatch, '0');
+    assert.equal(noExtras.values().daysSinceLastGame, '\u2014');
+
+    const mixed = statsHarness({ gamesPlayed: 3, highScore: 15, roundsCleared: 3, highestMultiplier: 1, powerUpsUsed: 2 });
+    assert.equal(mixed.app.stats.gamesWithoutExtras, 0);
+    assert.equal(mixed.values().mostHexagonsInMatch, '0');
+    assert.equal(mixed.values().daysSinceLastGame, '\u2014');
+    mixed.app.navigateTo('play', false);
+    assert.equal(mixed.app.stats.gamesWithoutExtras, 1);
+    assert.equal(mixed.values().gamesWithoutExtras, '0');
+    mixed.app.navigateTo('stats', false);
+    assert.equal(mixed.values().gamesWithoutExtras, '1');
+    assert.equal(mixed.values().daysSinceLastGame, '0');
+});
+
+test('older board-size records are discarded while new selection records are preserved', () => {
+    for (const previous of [7, 19]) {
+        const h = statsHarness({ gamesPlayed: 2, roundsCleared: 4, mostHexagonsInMatch: previous });
+        assert.equal(h.values().mostHexagonsInMatch, '0');
+        assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatch, 0);
+        assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatchVersion, 1);
+    }
+    const h = statsHarness({ mostHexagonsInMatch: 4, mostHexagonsInMatchVersion: 1 });
+    assert.equal(h.values().mostHexagonsInMatch, '4');
+});
+
+test('most hexagons records distinct selected tiles only when a pattern is successfully matched', () => {
+    const h = statsHarness();
+    h.app.navigateTo('play', false);
+    const round = h.app.run.round;
+    round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+    round.targets = [{ index: 0, color: 0 }, { index: 1, color: 0 }];
+    h.app.tap(2);
+    h.app.tap(2);
+    h.app.tap(3);
+    h.app.tap(0);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 0);
+    h.app.tap(1);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 4);
+    assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatch, 4);
+    h.app.run.round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+    h.app.run.round.targets = [{ index: 0, color: 0 }];
+    h.app.tap(0);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 4);
+    h.app.navigateTo('play', false);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 4);
+    h.app.navigateTo('stats', false);
+    assert.equal(h.values().mostHexagonsInMatch, '4');
+});
+
+test('thawed selections and unsuccessful matches do not count, and an expanded board is not itself a match', () => {
+    const h = statsHarness();
+    h.app.navigateTo('play', false);
+    h.app.run.score = 50;
+    h.app.run.round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+    h.app.run.round.targets = [{ index: 0, color: 0 }];
+    h.app.tap(2);
+    h.time = RULES.freeze + 1;
+    h.app.tap(0);
+    assert.equal(h.app.run.score, 55);
+    assert.equal(h.app.run.round.tiles.length, 19);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 1);
+    h.app.run.round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+    h.app.run.round.targets = [{ index: 0, color: 0 }, { index: 1, color: 0 }];
+    h.app.tap(2);
+    h.app.tap(3);
+    h.app.tap(4);
+    h.boosters[1].onclick();
+    assert.equal(h.app.stats.mostHexagonsInMatch, 1);
+    h.app.navigateTo('tutorial', false);
+    h.app.lesson.round.tiles.forEach(tile => { tile.color = 0; });
+    h.app.lesson.round.targets = [{ index: 0, color: 0 }, { index: 1, color: 0 }];
+    h.app.lesson.step = 5;
+    h.app.tap(0);
+    h.app.tap(1);
+    assert.equal(h.app.stats.mostHexagonsInMatch, 1);
+});
+
+test('stats markup exposes the new metrics and Games tiles suppress pointer selection', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
+    for (const [key, label] of Object.entries({
+        gamesWithoutExtras: 'Games Without Extras', daysSinceLastGame: 'Days Since Last Game',
+        mostHexagonsInMatch: 'Most Hexagons in a Match'
+    })) {
+        assert.match(html, new RegExp(`data-stat="${key}"[^>]*>\\s*<div class="stat-value">[^<]+</div>\\s*<div class="stat-label">${label}</div>`));
+    }
+    assert.match(css, /\.game-tile\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent;[^}]*user-select:\s*none;/);
+    assert.match(css, /\.game-tile:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
+    assert.doesNotMatch(css, /\.game-tile:active/);
+    assert.match(css, /\.game-tile:focus-visible\s*\{\s*outline:/);
+    const assetVersions = [...html.matchAll(/(?:styles\.css|game\.js|app\.js)\?v=([^"]+)/g)].map(match => match[1]);
+    assert.equal(assetVersions.length, 3);
+    assert.equal(new Set(assetVersions).size, 1);
 });
 
 test('color changes randomly select any of the other available colors', () => {
