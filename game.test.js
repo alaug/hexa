@@ -385,7 +385,7 @@ test('a clear needs all required positions frozen in the correct colors at once'
     assert.equal(run.tap(2, 400), false);
     assert.equal(run.multiplier, 1);
     assert.equal(run.tap(1, 500), true);
-    assert.equal(run.score, 20);
+    assert.equal(run.score, 15);
     assert.equal(run.deadline, 20500);
     run.tick(1500);
     assert.equal(run.tap(0, 1500), false);
@@ -484,7 +484,7 @@ test('successive clears update the visible targets without replacing the board',
     now = 200;
     app.tap(3);
     assert.equal(run.clears, 2);
-    assert.equal(run.score, 15);
+    assert.equal(run.score, 10);
     assert.equal(miniCells[3].dataset.color, undefined);
     assert.equal(miniCells[0].dataset.color, 'orange');
     assert.equal(miniCells[4].dataset.color, 'green');
@@ -493,12 +493,15 @@ test('successive clears update the visible targets without replacing the board',
     assert.deepEqual(Array.from(view.cells), cells);
 });
 
-test('combos cap at x5; every fifth clear awards inventory and score 55 expands the board', () => {
+test('streak thresholds apply to the scoring clear and cap at x3 without capping the streak', () => {
     const run = newRun();
     run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
-    for (let i = 1; i <= 6; i++) {
+    const multipliers = [1, 1, 2, 2, 2, 3, 3, 3, 3];
+    for (let i = 1; i <= multipliers.length; i++) {
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
         for (const t of run.round.targets) run.tap(t.index, i * 100);
-        assert.equal(run.multiplier, Math.min(i, 5));
+        assert.equal(run.streak, i);
+        assert.equal(run.multiplier, multipliers[i - 1]);
     }
     assert.equal(run.score, 100);
     assert.deepEqual(run.inventory, { time: 6, skip: 6, thaw: 6 });
@@ -571,17 +574,68 @@ test('five targets must all be frozen in the right colors to clear and are recor
     assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatch, 5);
 });
 
-test('speed cutoff uses elapsed round time, not remaining time', () => {
-    for (const [elapsed, multiplier] of [[10000, 2], [10001, 1]]) {
+test('slow clean clears, natural thawing, time and thaw boosters preserve the streak', () => {
+    for (const elapsed of [10000, 10001, 20001]) {
         const run = newRun();
         run.tap(0, 0);
-        run.inventory.time++;
+        run.tap(0, 0);
         run.use('time', 100);
         run.tick(elapsed);
-        run.round.targets[0].color = run.round.tiles[0].color;
-        assert.equal(run.tap(0, elapsed), true);
-        assert.equal(run.multiplier, multiplier);
+        for (const target of run.round.targets) {
+            run.round.tiles[target.index].color = target.color;
+            run.round.tiles[target.index].nextChange = 100000;
+        }
+        assert.equal(run.tap(0, elapsed), false);
+        run.tick(elapsed + RULES.freeze);
+        assert.equal(run.streak, 2);
+        assert.equal(run.tap(0, elapsed + RULES.freeze), false);
+        assert.equal(run.use('thaw', elapsed + RULES.freeze), true);
+        assert.equal(run.streak, 2);
+        assert.equal(run.tap(0, elapsed + RULES.freeze), false);
+        assert.equal(run.tap(1, elapsed + RULES.freeze), true);
+        assert.equal(run.streak, 3);
+        assert.equal(run.multiplier, 2);
+        assert.equal(run.score, 20);
     }
+});
+
+test('wrong position or color resets immediately; the dirty clear cannot restart the streak', () => {
+    for (const wrongIndex of [0, 2]) {
+        const run = newRun();
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+        for (let i = 0; i < 3; i++) {
+            for (const target of run.round.targets) run.tap(target.index, 0);
+        }
+        if (wrongIndex === 0) run.round.tiles[0].color = 1;
+        assert.equal(run.tap(wrongIndex, 0), false);
+        assert.equal(run.streak, 0);
+        assert.equal(run.multiplier, 1);
+        run.round.tiles[0].color = 0;
+        run.tap(0, 0);
+        assert.equal(run.tap(1, 0), true);
+        assert.equal(run.streak, 0);
+        assert.equal(run.score, 25);
+        run.tap(0, 0);
+        assert.equal(run.tap(1, 0), true);
+        assert.equal(run.streak, 1);
+    }
+});
+
+test('skip and timeout reset a built streak; a new run starts at zero', () => {
+    for (const action of ['skip', 'timeout']) {
+        const run = newRun();
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+        for (let i = 0; i < 3; i++) {
+            for (const target of run.round.targets) run.tap(target.index, 0);
+        }
+        if (action === 'skip') assert.equal(run.use('skip', 0), true);
+        else assert.equal(run.tap(0, run.deadline), false);
+        assert.equal(run.streak, 0);
+        assert.equal(run.multiplier, 1);
+        assert.equal(run.score, 20);
+    }
+    assert.equal(newRun().streak, 0);
+    assert.equal(newRun().multiplier, 1);
 });
 
 test('only usable boosters spend stock; skips do not score and expired sessions reject input', () => {
@@ -735,6 +789,8 @@ test('game starts its color cycles and countdown after the final entrance tile c
     assert.equal(run.deadline, RULES.round + 1295);
     assert.equal(run.round.tiles[0].nextChange, firstChangeAt + 1295);
     assert.equal(gameTime.textContent, 20);
+    assert.equal(gameCombo.textContent, 'Streak 0 \u00b7 1\u00d7');
+    assert.equal(gameCombo.hidden, false);
 
     app.refresh(app.gameReadyAt - 1);
     assert.equal(run.round.tiles[0].color, 0);

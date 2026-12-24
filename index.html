@@ -7,7 +7,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-1">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20261224-2">
+    <link rel="stylesheet" href="styles.css?v=20261224-3">
 </head>
 <body>
     <div id="app">
@@ -144,7 +144,7 @@
                     <div class="game-stat">
                         <span class="stat-label">Score</span>
                         <span class="stat-value" id="game-score">0</span>
-                        <small id="game-combo" hidden>x1</small>
+                        <small id="game-combo">Streak 0 &middot; 1&times;</small>
                     </div>
                 </div>
 
@@ -242,6 +242,7 @@
                     </div>
                     <button id="tutorial-again" hidden>Again?</button>
                     <p class="booster-guide">In Play, +Time adds 10 seconds, Skips starts a fresh round, and Thaws releases all frozen tiles.</p>
+                    <p class="booster-guide">Each mistake-free round clear builds your streak: three earn 2&times; points, six earn 3&times; (the maximum). Wrong freezes, Skips, and timeout reset it. Natural thawing, +Time, and Thaws do not. A round with a wrong freeze earns base points and does not build a streak.</p>
                 </div>
             </div>
 
@@ -361,7 +362,7 @@
             </div>
         </div>
     </div>
-    <script src="game.js?v=20261224-2"></script>
-    <script src="app.js?v=20261224-2"></script>
+    <script src="game.js?v=20261224-3"></script>
+    <script src="app.js?v=20261224-3"></script>
 </body>
 </html>

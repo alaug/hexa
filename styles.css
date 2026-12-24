@@ -1079,7 +1079,7 @@ body {
     .game-stat { flex-direction: column; align-items: center; gap: 0; }
     .game-stat .stat-value { margin: 0; }
     #game-time.urgent { color: #b23224; }
-    #game-combo { color: var(--secondary-color); }
+    #game-combo { color: var(--secondary-color); font-size: .75rem; white-space: nowrap; }
     .game-board, .pattern-indicator {
         --w: min(24vw, 90px, calc((100cqh - 2 * var(--gap)) / 2.8868));
         --gap: 5px;
@@ -1110,7 +1110,7 @@ body {
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
     }
-    .tile::before, .tile.wiping::after {
+    .tile::before, .tile.wiping::after, .game-board .tile.entering::after {
         content: '';
         position: absolute;
         inset: var(--rim);
@@ -1159,10 +1159,6 @@ body {
         from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
         to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
     }
-    @keyframes tile-enter-wipe {
-        from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
-        to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
-    }
     .tile.entering {
         pointer-events: none;
         animation: tile-enter var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
@@ -1171,13 +1167,9 @@ body {
         animation: none;
     }
     .game-board .tile.entering::after {
-        content: '';
-        position: absolute;
-        inset: 0;
         z-index: 2;
-        background: var(--background);
-        clip-path: var(--hex);
-        animation: tile-enter-wipe var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
+        background: #fff;
+        animation: tile-wipe var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
     }
     @keyframes tile-enter {
         from { opacity: 0; }
@@ -1339,6 +1331,7 @@ body {
     }
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
+        .game-board .tile.entering::after { animation-duration: 1ms; animation-delay: 0ms; }
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
         .hex-wipe-overlay { animation-duration: 1ms; }
         .confetti-piece { animation-duration: 1ms; }

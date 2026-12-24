@@ -242,7 +242,7 @@ class HexaApp {
             };
             grid.onanimationend = event => {
                 if (event.animationName === 'tile-wipe') event.target.classList.remove('wiping');
-                if (event.animationName === 'tile-enter' || event.animationName === 'tile-enter-wipe') {
+                if (event.animationName === 'tile-enter' || event.animationName === 'tile-wipe') {
                     event.target.classList.remove('entering');
                 }
             };
@@ -513,8 +513,7 @@ class HexaApp {
             $('#game-time').classList.toggle('urgent', seconds <= 5);
             setText($('#game-score'), run.score);
             const combo = $('#game-combo');
-            setText(combo, `x${run.multiplier}`);
-            combo.hidden = run.multiplier === 1;
+            setText(combo, `Streak ${run.streak} \u00b7 ${run.multiplier}\u00d7`);
             for (const btn of $$('.power-up')) {
                 const type = btn.dataset.type;
                 setText(btn.querySelector('.power-count'), this.inventory[type]);

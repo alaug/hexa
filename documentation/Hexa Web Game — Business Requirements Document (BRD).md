@@ -71,7 +71,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 ## **FR-4: Timer, Scoring & Combo Multipliers**
 
 * **Round Timer (`Time`):** Positioned top-left. Starts at `20` seconds at the beginning of each round and counts down in 1-second increments. Completing a round resets the timer to `20`. Reaching `0` ends the session (unless extended with `+Time`).  
-* **Score & Multipliers (`Score`):** Positioned top-right in a fixed HUD column throughout play, game over, and restart, even when the target indicator is hidden. Starts at `0`. Consecutive fast/accurate round clears activate and escalate a combo multiplier (`x2`, `x3`, etc.) displayed directly beneath the score. Missing/failing or timing out resets the multiplier to `x1`.
+* **Score, Streak & Multipliers (`Score`):** Positioned top-right in a fixed HUD column throughout play, game over, and restart, even when the target indicator is hidden. Score starts at `0`; the streak and multiplier are always displayed beneath it, starting at `Streak 0 · 1×`. Inspired by Cirque, three consecutive mistake-free round clears earn `2×` points and six earn `3×` (the maximum), including the clear that reaches each threshold. No speed requirement applies. A wrong freeze, skip, or timeout resets the streak to `0` and multiplier to `1×`. A round containing a wrong freeze earns base points and does not build a streak. Natural thawing, `+Time`, and `Thaws` do not reset it.
 
 ## **FR-5: Power-Ups / Boosters (Bottom Action Bar)**
 
@@ -120,7 +120,6 @@ Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive m
 The following mechanics require confirmation and design tuning during implementation:
 
 2. **Thaw Duration & Power-Up Interaction:** What is the exact automatic thaw timer (in seconds/milliseconds), and what is the exact function of the `Thaws` power-up relative to automatic thawing (e.g., instant thaw override or unfreezing specific hazard tiles)?  
-3. **Scoring & Multiplier Formula:** What is the exact base-point calculation per round, and what speed/streak thresholds trigger `x2`, `x3`, and higher multipliers?  
 4. **Grid Expansion Thresholds:** Does the 7-to-19 hexagon expansion trigger strictly at Score 55 or after a fixed number of rounds, and is there a third expansion tier (e.g., 37 hexagons)?  
 5. **Power-Up Replenishment:** How do players earn additional `+Time`, `Skips`, and `Thaws` (e.g., milestone rewards, daily bonuses, or starting grants)?
 
@@ -128,8 +127,9 @@ The following mechanics require confirmation and design tuning during implementa
 
 * Unfrozen tiles change every 1.8 seconds to a randomly selected different color from the five-color palette, with staggered starts. Matching a pattern preserves each tile's independent change schedule. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
 * Each board tile and home-screen hexagon color wipe independently chooses one of six edge-to-edge paths aligned with the three pairs of parallel hexagon edges.
+* On game entrance and board expansion, each main-board hexagon wipes from white to its color using the gameplay color-change animation, in staggered order. The miniature target indicator fades in. Color cycles and the countdown begin after the initial main-board entrance finishes.
 * Home-screen SVG wipes animate a clip path relative to each polygon's fill box instead of a CSS gradient mask, keeping the diagonal transition smooth on mobile browsers. Wipes last 330 ms and respect reduced-motion preferences.
 * The first two clears require one target each; subsequent rounds on the 7-tile board require two simultaneous matches. At scores of 55 or more, a new round uses the 19-tile board and randomly requires two to five simultaneous matches. There is no third tier.
-* A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.
+* A clear earns 5 points times the streak-dependent multiplier: x1 for streaks 0–2, x2 for 3–5, and x3 for 6 or more. Each mistake-free clear increments the streak before points are awarded, regardless of elapsed round time. A wrong freeze, skip, or timeout breaks the streak; a round with a wrong freeze does not start a new streak. Natural thawing, +Time, and Thaws preserve it. Wrong freezes do not subtract time.
 * First-time inventory is 0 +Time, 3 Skips, and 14 Thaws. +Time adds 10 seconds; Skip starts a new 20-second round without points; Thaw releases all frozen tiles and is not spent on an empty board. Every fifth clear in one run grants one of each booster. Balances carry over between runs.
 * Games Played counts starts (including abandoned runs). Clears, score records, and booster usage are saved as they happen. Tutorial practice never spends inventory or changes stats. Games Without Extras is updated immediately when a run first spends a booster; subsequent boosters in that run do not change it again. For older saved stats, prior games are counted as booster-free only if the old stats show that no booster was ever used; otherwise their booster-free status is unknown and starts at zero for new games. The date of older games is unavailable and is shown as a dash until a new game starts. Older Most Hexagons in a Match values based on board size are discarded because historical selections were not recorded.
