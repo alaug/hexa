@@ -28,6 +28,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 * Supporting screens: `Stats`, `Tutorial`, and `More` (settings/about).  
 * Responsive layout and dual input support (touch gestures for mobile browsers, mouse/pointer clicks for desktop browsers).  
 * Client-side persistence (`localStorage` / IndexedDB) for high scores, stats, and power-up inventory.
+* Installable Progressive Web App (PWA) with offline gameplay after the first successful online visit.
 
 ## **Out of Scope (Phase 1\)**
 
@@ -87,7 +88,7 @@ Selecting a power-up does not show a selection highlight or select its text; key
 
 ## **FR-6: Supporting Screens**
 
-* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, Power-Ups Used, Games Without Extras, Days Since Last Game, and Most Hexagons in a Match. Games Without Extras counts starts that never use a booster, including abandoned runs; using a booster removes that run from the count. Days Since Last Game uses local calendar days since the latest Play start and shows a dash until a game is started. Most Hexagons in a Match is the largest number of distinct hexagons still selected (frozen) when a player successfully matches a pattern; unsuccessful matches and tutorial practice do not count. It starts at 0.
+* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, Longest Streak, Power-Ups Used, Games Without Extras, Days Since Last Game, and Most Hexagons in a Match. Longest Streak records the all-time largest number of consecutive mistake-free round clears in Play, without the multiplier's cap. It is saved on each record-breaking clear, survives streak breaks and new games, excludes tutorial practice, starts at 0 for new or older saves, and is cleared by Reset Stats. Games Without Extras counts starts that never use a booster, including abandoned runs; using a booster removes that run from the count. Days Since Last Game uses local calendar days since the latest Play start and shows a dash until a game is started. Most Hexagons in a Match is the largest number of distinct hexagons still selected (frozen) when a player successfully matches a pattern; unsuccessful matches and tutorial practice do not count. It starts at 0.
 * **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, version/credits, and the Games tab. Selecting a Games tile does not leave a selection highlight; keyboard focus remains visible.
 
 ### **FR-6.1: Interactive Tutorial Experience**
@@ -109,7 +110,8 @@ Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive m
 | Category | Requirement |
 | :---- | :---- |
 | **Browser Support** | Latest 2 major versions of Google Chrome, Apple Safari (macOS & iOS), Mozilla Firefox, and Microsoft Edge. |
-| **Deployment Consistency** | Keep the `v` query parameter on the stylesheet and both game scripts in `index.html` synchronized; increment it when HTML, CSS, or JavaScript changes are deployed so cached assets cannot break initialization. |
+| **Deployment Consistency** | Keep the `v` query parameter on the stylesheet and all scripts in `index.html` synchronized with `VERSION` in `sw.js`; increment it whenever the app shell (HTML, CSS, JavaScript, manifest, or icons) changes. Deploy these files together so cached assets cannot break initialization. |
+| **PWA & Offline Support** | Serve over HTTPS (localhost works for development). Browsers that support installation can install Hexa from their browser menu; on iOS, use Share > Add to Home Screen. After a successful online visit and service-worker activation, reopen or reload to play offline, including Play, Stats, Tutorial, and More. External Games links still require a connection. Updates are downloaded in the background and activate after all existing Hexa windows close, preserving active games. Browsers without service-worker support retain normal online gameplay. |
 | **Responsiveness & Input** | Fluidly adapts from mobile portrait viewports (`320px–430px` wide) to desktop screens (centered mobile-style playfield with clean whitespace). All screens fit the visible viewport without page or screen scrolling, including on short landscape displays. Supports unified Pointer Events (touch and mouse) with `touch-action: manipulation` to prevent accidental double-tap zoom or text selection. |
 | **Performance** | Smooth 60 FPS rendering for diagonal color-wipe animations and board expansion using HTML5 Canvas, SVG, or WebGL. Initial page load under 2 seconds (\< 2 MB total bundle). |
 | **State Persistence** | Save high scores, stats, settings, and power-up balances locally via `localStorage` or IndexedDB. |

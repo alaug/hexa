@@ -1263,13 +1263,16 @@ body {
     .section-title { margin-bottom: 12px; }
     .theme-options { gap: 10px; }
     .theme-option { padding: 10px; }
-    @media (max-height: 750px) {
+    @media (max-height: 850px) {
         .stats-container { gap: 10px; }
         .stat-card { padding: 14px 10px; }
         .stat-value { font-size: 26px; margin-bottom: 4px; }
         .stat-label { font-size: 12px; }
     }
     @media (max-height: 650px) {
+        .stat-card { padding: 10px 8px; }
+        .stat-value { font-size: 24px; }
+        .stat-label { font-size: 11px; }
         .screen-header { padding: 12px 20px; }
         .screen-content { padding: 12px 20px; }
         #home-screen { padding: 16px 20px; }
@@ -1324,6 +1327,7 @@ body {
         #reset-stats { padding: 6px 12px; }
     }
     @media (max-height: 360px) {
+        .stats-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         .stat-card { padding: 4px 6px; }
         #tutorial-prompt { font-size: 14px; }
         #tutorial-screen .pattern-indicator, .tutorial-board-container { margin-top: 2px; margin-bottom: 2px; }

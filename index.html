@@ -3,11 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#2a9d8f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Hexa">
     <title>Hexa</title>
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-1">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20261224-3">
+    <link rel="stylesheet" href="styles.css?v=20261224-5">
 </head>
 <body>
     <div id="app">
@@ -204,6 +207,10 @@
                             <div class="stat-value">x1</div>
                             <div class="stat-label">Highest Multiplier</div>
                         </div>
+                        <div class="stat-card" data-stat="longestStreak">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Longest Streak</div>
+                        </div>
                         <div class="stat-card" data-stat="powerUpsUsed">
                             <div class="stat-value">0</div>
                             <div class="stat-label">Power-Ups Used</div>
@@ -362,7 +369,8 @@
             </div>
         </div>
     </div>
-    <script src="game.js?v=20261224-3"></script>
-    <script src="app.js?v=20261224-3"></script>
+    <script src="game.js?v=20261224-5"></script>
+    <script src="app.js?v=20261224-5"></script>
+    <script src="pwa.js?v=20261224-5"></script>
 </body>
 </html>

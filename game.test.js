@@ -15,7 +15,7 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
     let intervalId = 0;
     let now = date;
     let performanceTime = 0;
-    const cardNames = ['gamesPlayed', 'highScore', 'roundsCleared', 'highestMultiplier', 'powerUpsUsed',
+    const cardNames = ['gamesPlayed', 'highScore', 'roundsCleared', 'highestMultiplier', 'longestStreak', 'powerUpsUsed',
         'gamesWithoutExtras', 'daysSinceLastGame', 'mostHexagonsInMatch'];
     const makeElement = () => {
         const classes = new Set();
@@ -141,7 +141,7 @@ test('starting and replaying a game resets and persists every booster to five', 
 test('stats start empty, track starts and only the first booster in each run, and reset', () => {
     const h = statsHarness();
     assert.deepEqual(h.values(), {
-        gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', powerUpsUsed: '0',
+        gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', longestStreak: '0', powerUpsUsed: '0',
         gamesWithoutExtras: '0', daysSinceLastGame: '\u2014', mostHexagonsInMatch: '0'
     });
 
@@ -171,7 +171,7 @@ test('stats start empty, track starts and only the first booster in each run, an
 
     h.reset();
     assert.deepEqual(JSON.parse(h.stored.get('hexaStats')), {
-        gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+        gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, longestStreak: 0, powerUpsUsed: 0,
         gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
     });
     h.app.navigateTo('stats', false);
@@ -198,11 +198,54 @@ test('days since last game counts local calendar days and updates while stats is
     assert.equal(h.app.stats.lastGameAt, first);
 });
 
+test('longest streak persists uncapped clean clears across mistakes, skips, timeouts, new games and tutorial', () => {
+    const h = statsHarness();
+    h.app.navigateTo('play', false);
+    const prepare = () => {
+        h.app.run.round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+        h.app.run.round.targets = [{ index: 0, color: 0 }];
+    };
+    for (let streak = 1; streak <= 8; streak++) {
+        prepare();
+        h.app.tap(0);
+        assert.equal(h.app.stats.longestStreak, streak);
+        assert.equal(JSON.parse(h.stored.get('hexaStats')).longestStreak, streak);
+    }
+    assert.equal(h.app.run.multiplier, 3);
+    prepare();
+    h.app.tap(1);
+    h.app.tap(0);
+    assert.equal(h.app.run.streak, 0);
+    assert.equal(h.app.stats.longestStreak, 8);
+    prepare();
+    h.app.tap(0);
+    h.boosters[1].onclick();
+    assert.equal(h.app.stats.longestStreak, 8);
+    h.app.run.tick(h.app.run.deadline);
+    assert.equal(h.app.stats.longestStreak, 8);
+    const reloaded = statsHarness(JSON.parse(h.stored.get('hexaStats')));
+    assert.equal(reloaded.values().longestStreak, '8');
+    reloaded.app.navigateTo('play', false);
+    assert.equal(reloaded.app.run.streak, 0);
+    assert.equal(reloaded.app.stats.longestStreak, 8);
+    reloaded.app.navigateTo('tutorial', false);
+    reloaded.app.lesson.step = 3;
+    reloaded.app.lesson.round.tiles.forEach(tile => { tile.color = 0; });
+    reloaded.app.lesson.round.targets = [{ index: 0, color: 0 }];
+    reloaded.app.tap(0);
+    assert.equal(reloaded.app.stats.longestStreak, 8);
+    reloaded.reset();
+    reloaded.app.navigateTo('stats', false);
+    assert.equal(reloaded.values().longestStreak, '0');
+    assert.equal(JSON.parse(reloaded.stored.get('hexaStats')).longestStreak, 0);
+});
+
 test('legacy stats infer known booster-free games without inventing dates or selection records', () => {
     const noExtras = statsHarness({ gamesPlayed: 3, highScore: 55, roundsCleared: 8, highestMultiplier: 3, powerUpsUsed: 0 });
     assert.equal(noExtras.app.stats.gamesWithoutExtras, 3);
     assert.equal(noExtras.values().mostHexagonsInMatch, '0');
     assert.equal(noExtras.values().daysSinceLastGame, '\u2014');
+    assert.equal(noExtras.values().longestStreak, '0');
 
     const mixed = statsHarness({ gamesPlayed: 3, highScore: 15, roundsCleared: 3, highestMultiplier: 1, powerUpsUsed: 2 });
     assert.equal(mixed.app.stats.gamesWithoutExtras, 0);
@@ -284,7 +327,7 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
     for (const [key, label] of Object.entries({
         gamesWithoutExtras: 'Games Without Extras', daysSinceLastGame: 'Days Since Last Game',
-        mostHexagonsInMatch: 'Most Hexagons in a Match'
+        mostHexagonsInMatch: 'Most Hexagons in a Match', longestStreak: 'Longest Streak'
     })) {
         assert.match(html, new RegExp(`data-stat="${key}"[^>]*>\\s*<div class="stat-value">[^<]+</div>\\s*<div class="stat-label">${label}</div>`));
     }

@@ -17,7 +17,7 @@ const THEMES = [
     ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA']
 ];
 const EMPTY_STATS = {
-    gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+    gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, longestStreak: 0, powerUpsUsed: 0,
     gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
 };
 const PROMPTS = [
@@ -323,7 +323,7 @@ class HexaApp {
         const s = this.stats;
         const values = {
             gamesPlayed: s.gamesPlayed, highScore: s.highScore, roundsCleared: s.roundsCleared,
-            highestMultiplier: `x${s.highestMultiplier}`, powerUpsUsed: s.powerUpsUsed,
+            highestMultiplier: `x${s.highestMultiplier}`, longestStreak: s.longestStreak, powerUpsUsed: s.powerUpsUsed,
             gamesWithoutExtras: s.gamesWithoutExtras, daysSinceLastGame: daysSinceLastGame(s.lastGameAt),
             mostHexagonsInMatch: s.mostHexagonsInMatch
         };
@@ -475,6 +475,7 @@ class HexaApp {
                 this.stats.roundsCleared++;
                 this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
+                this.stats.longestStreak = Math.max(this.stats.longestStreak ?? 0, this.run.streak);
                 this.stats.mostHexagonsInMatch = Math.max(this.stats.mostHexagonsInMatch ?? 0, selectedHexagons);
                 this.saveProgress();
             }
