@@ -297,6 +297,19 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     assert.equal(new Set(assetVersions).size, 1);
 });
 
+test('all screens use a fixed viewport and boards size to their available height', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
+    assert.match(css, /html\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none;/);
+    assert.match(css, /body\s*\{[^}]*position:\s*fixed;[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none;/);
+    assert.match(css, /\.screen\s*\{[^}]*height:\s*100%;[^}]*overflow:\s*clip;/);
+    assert.match(css, /\.screen-content\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;/);
+    assert.match(css, /\.game-board-container\s*\{[^}]*min-height:\s*0;[^}]*container-type:\s*size;/);
+    assert.match(css, /\.tutorial-board-container\s*\{[^}]*min-height:\s*0;[^}]*container-type:\s*size;/);
+    assert.match(css, /\.game-board\.expanded\s*\{[^}]*100cqh/);
+    assert.match(html, /<div class="tutorial-board-container">\s*<div class="game-board"><\/div>\s*<\/div>/);
+});
+
 test('color changes randomly select any of the other available colors', () => {
     let randomValue = 0;
     const round = new HexRound(7, 1, 0, () => randomValue);
