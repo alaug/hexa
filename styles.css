@@ -28,20 +28,35 @@
     50% { transform: scale(1.1); }
 }
 
+html {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+}
+
 body {
     font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
     background-color: var(--background);
     color: var(--text-color);
-    min-height: 100vh;
-    overflow-x: hidden;
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
 }
 
 #app {
     position: relative;
-    min-height: 100vh;
+    height: 100%;
     max-width: 500px;
     margin: 0 auto;
     overflow: hidden;
+}
+
+#screens {
+    height: 100%;
 }
 
 /* Decorative Hexagon Clusters */
@@ -121,7 +136,10 @@ body {
     top: 0;
     left: 0;
     width: 100%;
-    min-height: 100vh;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
@@ -325,12 +343,12 @@ body {
 .screen-header {
     display: flex;
     align-items: center;
+    flex-shrink: 0;
     padding: 20px;
     gap: 15px;
     border-bottom: 1px solid #eee;
     background: var(--background);
-    position: sticky;
-    top: 0;
+    position: relative;
     z-index: 10;
 }
 
@@ -358,6 +376,8 @@ body {
 }
 
 .screen-content {
+    flex: 1;
+    min-height: 0;
     padding: 20px;
 }
 
@@ -754,7 +774,6 @@ body {
 #play-screen {
     display: flex;
     flex-direction: column;
-    height: 100vh;
 }
 
 /* Game HUD */
@@ -801,10 +820,12 @@ body {
 /* Game Board */
 .game-board-container {
     flex: 1;
+    min-height: 0;
     display: flex;
     justify-content: center;
     align-items: center;
     padding: 20px;
+    container-type: size;
 }
 
 .game-board {
@@ -905,6 +926,7 @@ body {
 /* Game Footer */
 .game-footer {
     display: flex;
+    flex-shrink: 0;
     justify-content: center;
     align-items: center;
     padding: 25px 20px;
@@ -1040,14 +1062,11 @@ body {
     button, .tile { touch-action: manipulation; }
 
     .screen.active { position: relative; }
-    #play-screen {
-        height: 100dvh;
-        min-height: 340px;
-    }
     .game-header {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         justify-items: center;
+        flex-shrink: 0;
         padding: 16px 14px 4px;
     }
     .game-header > .game-stat:last-child { grid-column: 3; }
@@ -1056,7 +1075,7 @@ body {
     #game-time.urgent { color: #b23224; }
     #game-combo { color: var(--secondary-color); }
     .game-board, .pattern-indicator {
-        --w: min(24vw, 15vh, 90px);
+        --w: min(24vw, 90px, calc((100cqh - 2 * var(--gap)) / 2.8868));
         --gap: 5px;
         display: flex;
         flex-direction: column;
@@ -1064,7 +1083,7 @@ body {
         gap: 0;
         user-select: none;
     }
-    .game-board.expanded { --w: min(16vw, 11vh, 68px); }
+    .game-board.expanded { --w: min(16vw, 68px, calc((100cqh - 4 * var(--gap)) / 4.6188)); }
     .pattern-indicator { --w: 22px; --gap: 2px; }
     .pattern-indicator.expanded { --w: 15px; }
     .tile-row { display: flex; gap: var(--gap); }
@@ -1181,14 +1200,26 @@ body {
     }
     .power-up:disabled { opacity: .45; cursor: default; }
     #game-result, #tutorial-screen .screen-content { text-align: center; }
-    #game-result p, #tutorial-prompt { margin: 1em 0; }
-    #tutorial-screen .pattern-indicator { margin: 16px auto; }
-    #tutorial-screen .game-board { margin: 28px auto; transition: opacity .25s; }
+    #game-result p { margin: 1em 0; }
+    #tutorial-screen .screen-content { display: flex; flex-direction: column; }
+    #tutorial-prompt { margin: 0; }
+    #tutorial-screen .pattern-indicator { margin: 8px auto; }
+    .tutorial-board-container {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin: 8px 0;
+        container-type: size;
+    }
+    #tutorial-screen .game-board { transition: opacity .25s; }
     #tutorial-screen.complete .game-board { opacity: 0; pointer-events: none; }
-    #tutorial-screen.complete .game-board, #tutorial-screen.complete .booster-guide { position: absolute; }
-    #tutorial-screen.complete .booster-guide { visibility: hidden; }
-    .booster-guide { color: var(--text-light); font-size: .9rem; }
-    .game-settings { display: grid; gap: 12px; margin-bottom: 24px; justify-items: start; }
+    #tutorial-screen.complete .booster-guide { display: none; }
+    #tutorial-screen.complete .tutorial-board-container { position: absolute; inset: 0; pointer-events: none; }
+    #tutorial-again { align-self: center; margin-top: 8px; }
+    .booster-guide { color: var(--text-light); font-size: .9rem; margin-top: 8px; }
+    .game-settings { display: grid; gap: 12px; justify-items: start; }
     #tutorial-again, #play-again, #reset-stats {
         font: inherit;
         padding: 10px 18px;
@@ -1226,6 +1257,71 @@ body {
             opacity: 0;
             transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0.6) rotate(var(--rot));
         }
+    }
+    .more-tabs { margin-bottom: 18px; padding-bottom: 10px; }
+    .more-tab { padding: 6px 4px; }
+    .more-tab.active::after { bottom: -11px; }
+    .settings-section { margin-bottom: 18px; }
+    .section-title { margin-bottom: 12px; }
+    .theme-options { gap: 10px; }
+    .theme-option { padding: 10px; }
+    @media (max-height: 650px) {
+        .screen-header { padding: 12px 20px; }
+        .screen-content { padding: 12px 20px; }
+        #home-screen { padding: 16px 20px; }
+        .logo-container { margin-bottom: 24px; }
+        .stats-container { gap: 10px; }
+        .stat-card { padding: 14px 10px; }
+        .stat-value { font-size: 26px; margin-bottom: 4px; }
+        .stat-label { font-size: 12px; }
+        .game-header { padding-top: 8px; }
+        .game-board-container { padding: 10px; }
+        .more-tabs { margin-bottom: 12px; padding-bottom: 6px; }
+        .more-tab.active::after { bottom: -7px; }
+        .settings-section { margin-bottom: 12px; }
+        .section-title { margin-bottom: 8px; }
+        .theme-options { gap: 6px; }
+        .theme-option { padding: 6px 10px; }
+        .theme-color { width: 24px; height: 28px; }
+        .game-settings { gap: 8px; }
+    }
+    @media (max-height: 480px) {
+        .screen-header { padding: 6px 20px; }
+        .screen-content { padding: 8px 20px; }
+        #home-screen { padding: 10px 20px; }
+        .logo-container { margin-bottom: 12px; }
+        .hex-icon { width: 50px; height: 50px; }
+        .logo-title { font-size: 32px !important; }
+        .menu { width: 160px; grid-template-rows: 70px 70px 84px; column-gap: 6px; }
+        .menu-item { padding: 12px 6px; gap: 4px; }
+        .menu-item span { font-size: 14px; }
+        .menu-icon { width: 16px; height: 16px; }
+        .stats-container { gap: 6px; }
+        .stat-card { padding: 6px; }
+        .stat-value { font-size: 22px; margin-bottom: 2px; }
+        .stat-label { font-size: 10px; }
+        .game-header { padding-top: 4px; }
+        .game-board-container { padding: 4px; }
+        .game-footer { padding-top: 2px; padding-bottom: max(2px, env(safe-area-inset-bottom)); }
+        .power-up { padding: 6px 2px; }
+        .pattern-indicator { --w: 15px; }
+        .pattern-indicator.expanded { --w: 11px; }
+        #tutorial-screen .pattern-indicator { margin: 4px auto; }
+        .tutorial-board-container { margin: 4px 0; }
+        .booster-guide { margin-top: 4px; font-size: .8rem; }
+        .more-tabs { margin-bottom: 8px; padding-bottom: 4px; }
+        .more-tab { font-size: 16px; padding: 4px; }
+        .more-tab.active::after { bottom: -5px; }
+        .settings-section { margin-bottom: 8px; }
+        .section-title { margin-bottom: 6px; }
+        .theme-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .theme-option { padding: 4px 6px; }
+        .theme-preview { gap: 2px; }
+        .theme-color { width: 18px; height: 22px; }
+        .theme-radio { width: 16px; height: 16px; }
+        .theme-radio.selected::after { width: 8px; height: 8px; }
+        .game-settings { gap: 6px; }
+        #reset-stats { padding: 6px 12px; }
     }
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
