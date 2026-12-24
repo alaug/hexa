@@ -297,6 +297,14 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     assert.equal(new Set(assetVersions).size, 1);
 });
 
+test('power-ups suppress pointer selection highlights while retaining keyboard focus', () => {
+    const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
+    assert.match(css, /\.power-up\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent;[^}]*user-select:\s*none;/);
+    assert.match(css, /\.power-up:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
+    assert.doesNotMatch(css, /\.power-up:(?:hover|active)/);
+    assert.match(css, /\.power-up:focus-visible\s*\{\s*outline:\s*2px solid/);
+});
+
 test('all screens use a fixed viewport and boards size to their available height', () => {
     const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
     const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');

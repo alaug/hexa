@@ -79,6 +79,8 @@ A fixed 3-column bar at the bottom of the gameplay screen separated by thin vert
 
 Each new game, including replay, resets all three power-up counts to `5`. Counts are persisted during play.
 
+Selecting a power-up does not show a selection highlight or select its text; keyboard focus remains visible.
+
 * **`+Time`**: Adds bonus seconds to the active round timer.
 * **`Skips`**: Skips the current target/round and advances to a new target without ending the run.
 * **`Thaws`**: Unfreezes/unlocks frozen hexagon tiles.

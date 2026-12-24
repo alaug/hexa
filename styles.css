@@ -944,15 +944,18 @@ body {
     cursor: pointer;
     padding: 10px 15px;
     border-radius: 8px;
-    transition: background-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
 }
 
-.power-up:hover {
-    background-color: rgba(42, 157, 143, 0.1);
+.power-up:focus:not(:focus-visible) {
+    outline: none;
 }
 
-.power-up:active {
-    background-color: rgba(42, 157, 143, 0.2);
+.power-up:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 .power-up.disabled {
