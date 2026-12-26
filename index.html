@@ -10,7 +10,7 @@
     <link rel="icon" type="image/svg+xml" href="favicon.svg">
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261224-1">
     <link rel="manifest" href="site.webmanifest">
-    <link rel="stylesheet" href="styles.css?v=20261224-5">
+    <link rel="stylesheet" href="styles.css?v=20261225-2">
 </head>
 <body>
     <div id="app">
@@ -315,8 +315,8 @@
                             </div>
                         </div>
                         <div class="game-settings">
-                            <label><input id="symbols" type="checkbox"> Show color symbols</label>
-                            <button id="reset-stats">Reset stats</button>
+                            <label id="symbols-setting" hidden><input id="symbols" type="checkbox"> Show color symbols</label>
+                            <button id="reset-stats" hidden>Reset stats</button>
                         </div>
                     </div>
 
@@ -334,7 +334,7 @@
                             </div>
                             <div class="about-item">
                                 <span class="about-label">version:</span>
-                                <span class="about-value">1.2026.12.24</span>
+                                <span class="about-value">1.2026.12.25</span>
                             </div>
                         </div>
                     </div>
@@ -363,14 +363,20 @@
                                 </span>
                                 <span class="game-tile-name">Squared</span>
                             </a>
+                            <a class="game-tile" href="https://cirque.alaug.com" target="_blank" rel="noopener noreferrer">
+                                <span class="game-tile-icon-wrap">
+                                    <img class="game-tile-icon" src="https://cirque.alaug.com/apple-touch-icon.png" alt="" width="72" height="72">
+                                </span>
+                                <span class="game-tile-name">Cirque</span>
+                            </a>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     </div>
-    <script src="game.js?v=20261224-5"></script>
-    <script src="app.js?v=20261224-5"></script>
-    <script src="pwa.js?v=20261224-5"></script>
+    <script src="game.js?v=20261225-2"></script>
+    <script src="app.js?v=20261225-2"></script>
+    <script src="pwa.js?v=20261225-2"></script>
 </body>
 </html>

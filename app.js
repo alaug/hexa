@@ -46,6 +46,13 @@ function save(key, data) {
     }
 }
 
+function queryFlag(params, names) {
+    return names.some(name => {
+        const value = params.get(name);
+        return value !== null && (value === '' || value === '1' || value.toLowerCase() === 'true');
+    });
+}
+
 function setText(element, text) {
     if (element.textContent !== String(text)) element.textContent = text;
 }
@@ -205,6 +212,11 @@ class HexaApp {
     }
 
     bindControls() {
+        const params = new URLSearchParams(location.search);
+        const showSymbols = queryFlag(params, ['symbols', 'showSymbols', 'showColorSymbols', 'show-symbols', 'show-color-symbols']);
+        const showResetStats = queryFlag(params, ['resetStats', 'reset-stats', 'showResetStats', 'show-reset-stats', 'reset']);
+        $('#symbols-setting').hidden = !showSymbols;
+        $('#reset-stats').hidden = !showResetStats;
         $$('[data-screen]').forEach(btn => {
             if (btn.classList.contains('back-btn')) btn.setAttribute('aria-label', 'Back to Home');
             btn.onclick = () => this.navigateTo(btn.dataset.screen);
@@ -225,12 +237,13 @@ class HexaApp {
             };
         });
         $('#symbols').onchange = event => {
+            if (!showSymbols) return;
             this.settings.symbols = event.target.checked;
             this.applySettings();
             save('hexaSettings', this.settings);
         };
         $('#reset-stats').onclick = () => {
-            if (confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
+            if (showResetStats && confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
                 this.stats = { ...EMPTY_STATS };
                 save('hexaStats', this.stats);
             }

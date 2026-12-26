@@ -1,4 +1,4 @@
-const VERSION = '20261224-5';
+const VERSION = '20261225-2';
 const CACHE_PREFIX = `hexa-${self.registration.scope}-`;
 const CACHE_NAME = `${CACHE_PREFIX}${VERSION}`;
 const SHELL = [

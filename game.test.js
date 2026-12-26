@@ -6,9 +6,10 @@ const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
 
-function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
+function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime(), search = '', storedValues = {}) {
     const stored = new Map();
     if (savedStats) stored.set('hexaStats', JSON.stringify(savedStats));
+    for (const [key, value] of Object.entries(storedValues)) stored.set(key, JSON.stringify(value));
     const elements = new Map();
     const screens = new Map();
     const intervals = new Map();
@@ -39,6 +40,8 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         if (!elements.has(key)) elements.set(key, makeElement());
         return elements.get(key);
     };
+    element('#symbols-setting').hidden = true;
+    element('#reset-stats').hidden = true;
     const screen = name => {
         if (!screens.has(name)) {
             const item = makeElement();
@@ -81,7 +84,7 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ HexaApp });',
         {
             Date: FakeDate, HexRun, HexRound, RULES, STARTING_INVENTORY, HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
-            document, window: { addEventListener() {} }, location: { hash: '#stats' },
+            URLSearchParams, document, window: { addEventListener() {} }, location: { hash: '#stats', search },
             history: { replaceState() {}, pushState() {} },
             performance: { now: () => performanceTime },
             localStorage: {
@@ -99,9 +102,67 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         app, boosters, stored, intervals, get date() { return now; }, set date(value) { now = value; },
         set time(value) { performanceTime = value; },
         values: () => Object.fromEntries(cards.map(card => [card.dataset.stat, card.children[0].textContent])),
-        reset: () => element('#reset-stats').onclick()
+        reset: () => element('#reset-stats').onclick(),
+        symbolsSetting: element('#symbols-setting'), symbols: element('#symbols'), resetButton: element('#reset-stats'),
+        body: document.body
     };
 }
+
+test('More settings controls are hidden by default and independently enabled via query string', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    assert.match(html, /<label id="symbols-setting" hidden><input id="symbols" type="checkbox"> Show color symbols<\/label>/);
+    assert.match(html, /<button id="reset-stats" hidden>Reset stats<\/button>/);
+    for (const [query, symbols, reset] of [
+        ['', false, false],
+        ['?unrelated=true', false, false],
+        ['?symbols=false&resetStats=0', false, false],
+        ['?symbols=true', true, false],
+        ['?resetStats=true', false, true],
+        ['?symbols=1&resetStats=1', true, true],
+        ['?symbols&resetStats', true, true],
+        ['?showColorSymbols=true&reset-stats=true', true, true],
+        ['?showSymbols=true&reset=true', true, true],
+        ['?showResetStats=true', false, true],
+        ['?show-reset-stats=true', false, true],
+        ['?show-color-symbols=true&show-symbols=false', true, false]
+    ]) {
+        const h = statsHarness(null, undefined, query);
+        assert.equal(h.symbolsSetting.hidden, !symbols, query);
+        assert.equal(h.resetButton.hidden, !reset, query);
+    }
+});
+
+test('saved symbols still apply when hidden and enabled controls preserve settings and boosters', () => {
+    const saved = { gamesPlayed: 3, highScore: 25 };
+    const savedValues = {
+        hexaSettings: { symbols: true },
+        hexaInventory: { time: 2, skip: 3, thaw: 4 }
+    };
+    const hidden = statsHarness(saved, undefined, '', savedValues);
+    assert.equal(hidden.symbols.checked, true);
+    assert.equal(hidden.body.classList.contains('symbols'), true);
+    hidden.symbols.onchange({ target: { checked: false } });
+    assert.equal(hidden.app.settings.symbols, true);
+    hidden.reset();
+    assert.equal(hidden.app.stats.gamesPlayed, 3);
+    assert.equal(hidden.stored.get('hexaStats'), JSON.stringify(saved));
+    const savedSymbols = statsHarness(saved, undefined, '?symbols=true', savedValues);
+    assert.equal(savedSymbols.symbols.checked, true);
+    savedSymbols.symbols.onchange({ target: { checked: false } });
+    assert.equal(savedSymbols.body.classList.contains('symbols'), false);
+    assert.deepEqual(JSON.parse(savedSymbols.stored.get('hexaSettings')), { symbols: false });
+    savedSymbols.symbols.onchange({ target: { checked: true } });
+    assert.equal(savedSymbols.body.classList.contains('symbols'), true);
+    assert.equal(savedSymbols.symbols.checked, true);
+    assert.deepEqual(JSON.parse(savedSymbols.stored.get('hexaSettings')), { symbols: true });
+    savedSymbols.reset();
+    assert.equal(savedSymbols.app.stats.gamesPlayed, 3);
+    const restored = statsHarness(saved, undefined, '?resetStats=true', savedValues);
+    restored.reset();
+    assert.equal(restored.app.stats.gamesPlayed, 0);
+    assert.equal(JSON.parse(restored.stored.get('hexaSettings')).symbols, true);
+    assert.deepEqual(JSON.parse(restored.stored.get('hexaInventory')), { time: 2, skip: 3, thaw: 4 });
+});
 
 test('starting and replaying a game resets and persists every booster to five', () => {
     const stored = new Map();
@@ -139,7 +200,7 @@ test('starting and replaying a game resets and persists every booster to five', 
 });
 
 test('stats start empty, track starts and only the first booster in each run, and reset', () => {
-    const h = statsHarness();
+    const h = statsHarness(null, undefined, '?resetStats=true');
     assert.deepEqual(h.values(), {
         gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', longestStreak: '0', powerUpsUsed: '0',
         gamesWithoutExtras: '0', daysSinceLastGame: '\u2014', mostHexagonsInMatch: '0'
@@ -223,7 +284,7 @@ test('longest streak persists uncapped clean clears across mistakes, skips, time
     assert.equal(h.app.stats.longestStreak, 8);
     h.app.run.tick(h.app.run.deadline);
     assert.equal(h.app.stats.longestStreak, 8);
-    const reloaded = statsHarness(JSON.parse(h.stored.get('hexaStats')));
+    const reloaded = statsHarness(JSON.parse(h.stored.get('hexaStats')), undefined, '?resetStats=true');
     assert.equal(reloaded.values().longestStreak, '8');
     reloaded.app.navigateTo('play', false);
     assert.equal(reloaded.app.run.streak, 0);
@@ -335,9 +396,32 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     assert.match(css, /\.game-tile:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
     assert.doesNotMatch(css, /\.game-tile:active/);
     assert.match(css, /\.game-tile:focus-visible\s*\{\s*outline:/);
-    const assetVersions = [...html.matchAll(/(?:styles\.css|game\.js|app\.js)\?v=([^"]+)/g)].map(match => match[1]);
-    assert.equal(assetVersions.length, 3);
+    const assetVersions = [...html.matchAll(/(?:styles\.css|game\.js|app\.js|pwa\.js)\?v=([^"]+)/g)].map(match => match[1]);
+    const worker = fs.readFileSync(require.resolve('./sw.js'), 'utf8');
+    assert.equal(assetVersions.length, 4);
     assert.equal(new Set(assetVersions).size, 1);
+    assert.equal(worker.match(/const VERSION = '([^']+)'/)[1], assetVersions[0]);
+});
+
+test('More Games includes accessible external tiles for Squared and Cirque', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    const games = html.match(/<div id="games-tab"[\s\S]*?<div class="games-grid">([\s\S]*?)<\/div>\s*<\/div>/)[1];
+    const tiles = [...games.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+    assert.equal(tiles.length, 2);
+    for (const [index, [name, url]] of [
+        ['Squared', 'https://squared.alaug.com'],
+        ['Cirque', 'https://cirque.alaug.com']
+    ].entries()) {
+        const [, attributes, content] = tiles[index];
+        assert.match(attributes, /class="game-tile"/);
+        assert.ok(attributes.includes(`href="${url}"`));
+        assert.match(attributes, /target="_blank"/);
+        assert.match(attributes, /rel="noopener noreferrer"/);
+        assert.match(content, /<span class="game-tile-icon-wrap">/);
+        assert.ok(content.includes(`<span class="game-tile-name">${name}</span>`));
+    }
+    assert.match(tiles[0][2], /<svg class="game-tile-icon"[^>]*aria-hidden="true">/);
+    assert.match(tiles[1][2], /<img class="game-tile-icon" src="https:\/\/cirque\.alaug\.com\/apple-touch-icon\.png" alt="" width="72" height="72">/);
 });
 
 test('power-ups suppress pointer selection highlights while retaining keyboard focus', () => {
