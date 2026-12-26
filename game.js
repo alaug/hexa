@@ -1,7 +1,7 @@
 const HEX_COLORS = ['orange', 'green', 'blue', 'purple', 'pink'];
 const RULES = Object.freeze({
-    round: 20000, freeze: 3500, cycle: 1900, fast: 10000,
-    basePoints: 5, maxCombo: 5, expandAt: 55, bonusTime: 10000, maxExpandedTargets: 5
+    round: 20000, freeze: 3500, cycle: 1900,
+    basePoints: 5, streakStep: 3, maxCombo: 3, expandAt: 55, bonusTime: 10000, maxExpandedTargets: 5
 });
 const STARTING_INVENTORY = Object.freeze({ time: 5, skip: 5, thaw: 5 });
 
@@ -131,8 +131,9 @@ class HexRun {
             this.resetCombo();
         }
         if (!this.round.matches(now)) return false;
-        if (this.accurate && now - this.started <= RULES.fast) {
-            this.multiplier = Math.min(++this.streak, RULES.maxCombo);
+        if (this.accurate) {
+            this.streak++;
+            this.multiplier = Math.min(1 + Math.floor(this.streak / RULES.streakStep), RULES.maxCombo);
         } else {
             this.resetCombo();
         }

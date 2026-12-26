@@ -17,7 +17,7 @@ const THEMES = [
     ['#2D3436', '#4A5F8C', '#B8C5E0', '#F4E63D', '#E469AA']
 ];
 const EMPTY_STATS = {
-    gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+    gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, longestStreak: 0, powerUpsUsed: 0,
     gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
 };
 const PROMPTS = [
@@ -44,6 +44,13 @@ function save(key, data) {
     } catch (error) {
         console.warn(`Cannot persist ${key} in this browser.`, error);
     }
+}
+
+function queryFlag(params, names) {
+    return names.some(name => {
+        const value = params.get(name);
+        return value !== null && (value === '' || value === '1' || value.toLowerCase() === 'true');
+    });
 }
 
 function setText(element, text) {
@@ -205,6 +212,11 @@ class HexaApp {
     }
 
     bindControls() {
+        const params = new URLSearchParams(location.search);
+        const showSymbols = queryFlag(params, ['symbols', 'showSymbols', 'showColorSymbols', 'show-symbols', 'show-color-symbols']);
+        const showResetStats = queryFlag(params, ['resetStats', 'reset-stats', 'showResetStats', 'show-reset-stats', 'reset']);
+        $('#symbols-setting').hidden = !showSymbols;
+        $('#reset-stats').hidden = !showResetStats;
         $$('[data-screen]').forEach(btn => {
             if (btn.classList.contains('back-btn')) btn.setAttribute('aria-label', 'Back to Home');
             btn.onclick = () => this.navigateTo(btn.dataset.screen);
@@ -225,12 +237,13 @@ class HexaApp {
             };
         });
         $('#symbols').onchange = event => {
+            if (!showSymbols) return;
             this.settings.symbols = event.target.checked;
             this.applySettings();
             save('hexaSettings', this.settings);
         };
         $('#reset-stats').onclick = () => {
-            if (confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
+            if (showResetStats && confirm('Reset all game statistics? Your boosters and settings will be kept.')) {
                 this.stats = { ...EMPTY_STATS };
                 save('hexaStats', this.stats);
             }
@@ -242,7 +255,7 @@ class HexaApp {
             };
             grid.onanimationend = event => {
                 if (event.animationName === 'tile-wipe') event.target.classList.remove('wiping');
-                if (event.animationName === 'tile-enter' || event.animationName === 'tile-enter-wipe') {
+                if (event.animationName === 'tile-enter' || event.animationName === 'tile-wipe') {
                     event.target.classList.remove('entering');
                 }
             };
@@ -323,7 +336,7 @@ class HexaApp {
         const s = this.stats;
         const values = {
             gamesPlayed: s.gamesPlayed, highScore: s.highScore, roundsCleared: s.roundsCleared,
-            highestMultiplier: `x${s.highestMultiplier}`, powerUpsUsed: s.powerUpsUsed,
+            highestMultiplier: `x${s.highestMultiplier}`, longestStreak: s.longestStreak, powerUpsUsed: s.powerUpsUsed,
             gamesWithoutExtras: s.gamesWithoutExtras, daysSinceLastGame: daysSinceLastGame(s.lastGameAt),
             mostHexagonsInMatch: s.mostHexagonsInMatch
         };
@@ -475,6 +488,7 @@ class HexaApp {
                 this.stats.roundsCleared++;
                 this.stats.highScore = Math.max(this.stats.highScore, this.run.score);
                 this.stats.highestMultiplier = Math.max(this.stats.highestMultiplier, this.run.multiplier);
+                this.stats.longestStreak = Math.max(this.stats.longestStreak ?? 0, this.run.streak);
                 this.stats.mostHexagonsInMatch = Math.max(this.stats.mostHexagonsInMatch ?? 0, selectedHexagons);
                 this.saveProgress();
             }
@@ -513,8 +527,7 @@ class HexaApp {
             $('#game-time').classList.toggle('urgent', seconds <= 5);
             setText($('#game-score'), run.score);
             const combo = $('#game-combo');
-            setText(combo, `x${run.multiplier}`);
-            combo.hidden = run.multiplier === 1;
+            setText(combo, `Streak ${run.streak} \u00b7 ${run.multiplier}\u00d7`);
             for (const btn of $$('.power-up')) {
                 const type = btn.dataset.type;
                 setText(btn.querySelector('.power-count'), this.inventory[type]);

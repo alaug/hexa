@@ -6,16 +6,17 @@ const { HexRound, HexRun, RULES, STARTING_INVENTORY } = require('./game');
 
 const newRun = () => new HexRun(0, { ...STARTING_INVENTORY }, () => 0);
 
-function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
+function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime(), search = '', storedValues = {}) {
     const stored = new Map();
     if (savedStats) stored.set('hexaStats', JSON.stringify(savedStats));
+    for (const [key, value] of Object.entries(storedValues)) stored.set(key, JSON.stringify(value));
     const elements = new Map();
     const screens = new Map();
     const intervals = new Map();
     let intervalId = 0;
     let now = date;
     let performanceTime = 0;
-    const cardNames = ['gamesPlayed', 'highScore', 'roundsCleared', 'highestMultiplier', 'powerUpsUsed',
+    const cardNames = ['gamesPlayed', 'highScore', 'roundsCleared', 'highestMultiplier', 'longestStreak', 'powerUpsUsed',
         'gamesWithoutExtras', 'daysSinceLastGame', 'mostHexagonsInMatch'];
     const makeElement = () => {
         const classes = new Set();
@@ -39,6 +40,8 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         if (!elements.has(key)) elements.set(key, makeElement());
         return elements.get(key);
     };
+    element('#symbols-setting').hidden = true;
+    element('#reset-stats').hidden = true;
     const screen = name => {
         if (!screens.has(name)) {
             const item = makeElement();
@@ -81,7 +84,7 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         fs.readFileSync(require.resolve('./app'), 'utf8') + '\n({ HexaApp });',
         {
             Date: FakeDate, HexRun, HexRound, RULES, STARTING_INVENTORY, HEX_COLORS: ['orange', 'green', 'blue', 'purple', 'pink'],
-            document, window: { addEventListener() {} }, location: { hash: '#stats' },
+            URLSearchParams, document, window: { addEventListener() {} }, location: { hash: '#stats', search },
             history: { replaceState() {}, pushState() {} },
             performance: { now: () => performanceTime },
             localStorage: {
@@ -99,9 +102,67 @@ function statsHarness(savedStats, date = new Date(2026, 11, 19, 12).getTime()) {
         app, boosters, stored, intervals, get date() { return now; }, set date(value) { now = value; },
         set time(value) { performanceTime = value; },
         values: () => Object.fromEntries(cards.map(card => [card.dataset.stat, card.children[0].textContent])),
-        reset: () => element('#reset-stats').onclick()
+        reset: () => element('#reset-stats').onclick(),
+        symbolsSetting: element('#symbols-setting'), symbols: element('#symbols'), resetButton: element('#reset-stats'),
+        body: document.body
     };
 }
+
+test('More settings controls are hidden by default and independently enabled via query string', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    assert.match(html, /<label id="symbols-setting" hidden><input id="symbols" type="checkbox"> Show color symbols<\/label>/);
+    assert.match(html, /<button id="reset-stats" hidden>Reset stats<\/button>/);
+    for (const [query, symbols, reset] of [
+        ['', false, false],
+        ['?unrelated=true', false, false],
+        ['?symbols=false&resetStats=0', false, false],
+        ['?symbols=true', true, false],
+        ['?resetStats=true', false, true],
+        ['?symbols=1&resetStats=1', true, true],
+        ['?symbols&resetStats', true, true],
+        ['?showColorSymbols=true&reset-stats=true', true, true],
+        ['?showSymbols=true&reset=true', true, true],
+        ['?showResetStats=true', false, true],
+        ['?show-reset-stats=true', false, true],
+        ['?show-color-symbols=true&show-symbols=false', true, false]
+    ]) {
+        const h = statsHarness(null, undefined, query);
+        assert.equal(h.symbolsSetting.hidden, !symbols, query);
+        assert.equal(h.resetButton.hidden, !reset, query);
+    }
+});
+
+test('saved symbols still apply when hidden and enabled controls preserve settings and boosters', () => {
+    const saved = { gamesPlayed: 3, highScore: 25 };
+    const savedValues = {
+        hexaSettings: { symbols: true },
+        hexaInventory: { time: 2, skip: 3, thaw: 4 }
+    };
+    const hidden = statsHarness(saved, undefined, '', savedValues);
+    assert.equal(hidden.symbols.checked, true);
+    assert.equal(hidden.body.classList.contains('symbols'), true);
+    hidden.symbols.onchange({ target: { checked: false } });
+    assert.equal(hidden.app.settings.symbols, true);
+    hidden.reset();
+    assert.equal(hidden.app.stats.gamesPlayed, 3);
+    assert.equal(hidden.stored.get('hexaStats'), JSON.stringify(saved));
+    const savedSymbols = statsHarness(saved, undefined, '?symbols=true', savedValues);
+    assert.equal(savedSymbols.symbols.checked, true);
+    savedSymbols.symbols.onchange({ target: { checked: false } });
+    assert.equal(savedSymbols.body.classList.contains('symbols'), false);
+    assert.deepEqual(JSON.parse(savedSymbols.stored.get('hexaSettings')), { symbols: false });
+    savedSymbols.symbols.onchange({ target: { checked: true } });
+    assert.equal(savedSymbols.body.classList.contains('symbols'), true);
+    assert.equal(savedSymbols.symbols.checked, true);
+    assert.deepEqual(JSON.parse(savedSymbols.stored.get('hexaSettings')), { symbols: true });
+    savedSymbols.reset();
+    assert.equal(savedSymbols.app.stats.gamesPlayed, 3);
+    const restored = statsHarness(saved, undefined, '?resetStats=true', savedValues);
+    restored.reset();
+    assert.equal(restored.app.stats.gamesPlayed, 0);
+    assert.equal(JSON.parse(restored.stored.get('hexaSettings')).symbols, true);
+    assert.deepEqual(JSON.parse(restored.stored.get('hexaInventory')), { time: 2, skip: 3, thaw: 4 });
+});
 
 test('starting and replaying a game resets and persists every booster to five', () => {
     const stored = new Map();
@@ -139,9 +200,9 @@ test('starting and replaying a game resets and persists every booster to five', 
 });
 
 test('stats start empty, track starts and only the first booster in each run, and reset', () => {
-    const h = statsHarness();
+    const h = statsHarness(null, undefined, '?resetStats=true');
     assert.deepEqual(h.values(), {
-        gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', powerUpsUsed: '0',
+        gamesPlayed: '0', highScore: '0', roundsCleared: '0', highestMultiplier: 'x1', longestStreak: '0', powerUpsUsed: '0',
         gamesWithoutExtras: '0', daysSinceLastGame: '\u2014', mostHexagonsInMatch: '0'
     });
 
@@ -171,7 +232,7 @@ test('stats start empty, track starts and only the first booster in each run, an
 
     h.reset();
     assert.deepEqual(JSON.parse(h.stored.get('hexaStats')), {
-        gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, powerUpsUsed: 0,
+        gamesPlayed: 0, highScore: 0, roundsCleared: 0, highestMultiplier: 1, longestStreak: 0, powerUpsUsed: 0,
         gamesWithoutExtras: 0, lastGameAt: null, mostHexagonsInMatch: 0, mostHexagonsInMatchVersion: 1
     });
     h.app.navigateTo('stats', false);
@@ -198,11 +259,54 @@ test('days since last game counts local calendar days and updates while stats is
     assert.equal(h.app.stats.lastGameAt, first);
 });
 
+test('longest streak persists uncapped clean clears across mistakes, skips, timeouts, new games and tutorial', () => {
+    const h = statsHarness();
+    h.app.navigateTo('play', false);
+    const prepare = () => {
+        h.app.run.round.tiles.forEach(tile => { tile.nextChange = 100000; tile.color = 0; });
+        h.app.run.round.targets = [{ index: 0, color: 0 }];
+    };
+    for (let streak = 1; streak <= 8; streak++) {
+        prepare();
+        h.app.tap(0);
+        assert.equal(h.app.stats.longestStreak, streak);
+        assert.equal(JSON.parse(h.stored.get('hexaStats')).longestStreak, streak);
+    }
+    assert.equal(h.app.run.multiplier, 3);
+    prepare();
+    h.app.tap(1);
+    h.app.tap(0);
+    assert.equal(h.app.run.streak, 0);
+    assert.equal(h.app.stats.longestStreak, 8);
+    prepare();
+    h.app.tap(0);
+    h.boosters[1].onclick();
+    assert.equal(h.app.stats.longestStreak, 8);
+    h.app.run.tick(h.app.run.deadline);
+    assert.equal(h.app.stats.longestStreak, 8);
+    const reloaded = statsHarness(JSON.parse(h.stored.get('hexaStats')), undefined, '?resetStats=true');
+    assert.equal(reloaded.values().longestStreak, '8');
+    reloaded.app.navigateTo('play', false);
+    assert.equal(reloaded.app.run.streak, 0);
+    assert.equal(reloaded.app.stats.longestStreak, 8);
+    reloaded.app.navigateTo('tutorial', false);
+    reloaded.app.lesson.step = 3;
+    reloaded.app.lesson.round.tiles.forEach(tile => { tile.color = 0; });
+    reloaded.app.lesson.round.targets = [{ index: 0, color: 0 }];
+    reloaded.app.tap(0);
+    assert.equal(reloaded.app.stats.longestStreak, 8);
+    reloaded.reset();
+    reloaded.app.navigateTo('stats', false);
+    assert.equal(reloaded.values().longestStreak, '0');
+    assert.equal(JSON.parse(reloaded.stored.get('hexaStats')).longestStreak, 0);
+});
+
 test('legacy stats infer known booster-free games without inventing dates or selection records', () => {
     const noExtras = statsHarness({ gamesPlayed: 3, highScore: 55, roundsCleared: 8, highestMultiplier: 3, powerUpsUsed: 0 });
     assert.equal(noExtras.app.stats.gamesWithoutExtras, 3);
     assert.equal(noExtras.values().mostHexagonsInMatch, '0');
     assert.equal(noExtras.values().daysSinceLastGame, '\u2014');
+    assert.equal(noExtras.values().longestStreak, '0');
 
     const mixed = statsHarness({ gamesPlayed: 3, highScore: 15, roundsCleared: 3, highestMultiplier: 1, powerUpsUsed: 2 });
     assert.equal(mixed.app.stats.gamesWithoutExtras, 0);
@@ -284,7 +388,7 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
     for (const [key, label] of Object.entries({
         gamesWithoutExtras: 'Games Without Extras', daysSinceLastGame: 'Days Since Last Game',
-        mostHexagonsInMatch: 'Most Hexagons in a Match'
+        mostHexagonsInMatch: 'Most Hexagons in a Match', longestStreak: 'Longest Streak'
     })) {
         assert.match(html, new RegExp(`data-stat="${key}"[^>]*>\\s*<div class="stat-value">[^<]+</div>\\s*<div class="stat-label">${label}</div>`));
     }
@@ -292,9 +396,53 @@ test('stats markup exposes the new metrics and Games tiles suppress pointer sele
     assert.match(css, /\.game-tile:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
     assert.doesNotMatch(css, /\.game-tile:active/);
     assert.match(css, /\.game-tile:focus-visible\s*\{\s*outline:/);
-    const assetVersions = [...html.matchAll(/(?:styles\.css|game\.js|app\.js)\?v=([^"]+)/g)].map(match => match[1]);
-    assert.equal(assetVersions.length, 3);
+    const assetVersions = [...html.matchAll(/(?:styles\.css|game\.js|app\.js|pwa\.js)\?v=([^"]+)/g)].map(match => match[1]);
+    const worker = fs.readFileSync(require.resolve('./sw.js'), 'utf8');
+    assert.equal(assetVersions.length, 4);
     assert.equal(new Set(assetVersions).size, 1);
+    assert.equal(worker.match(/const VERSION = '([^']+)'/)[1], assetVersions[0]);
+});
+
+test('More Games includes accessible external tiles for Squared and Cirque', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    const games = html.match(/<div id="games-tab"[\s\S]*?<div class="games-grid">([\s\S]*?)<\/div>\s*<\/div>/)[1];
+    const tiles = [...games.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)];
+    assert.equal(tiles.length, 2);
+    for (const [index, [name, url]] of [
+        ['Squared', 'https://squared.alaug.com'],
+        ['Cirque', 'https://cirque.alaug.com']
+    ].entries()) {
+        const [, attributes, content] = tiles[index];
+        assert.match(attributes, /class="game-tile"/);
+        assert.ok(attributes.includes(`href="${url}"`));
+        assert.match(attributes, /target="_blank"/);
+        assert.match(attributes, /rel="noopener noreferrer"/);
+        assert.match(content, /<span class="game-tile-icon-wrap">/);
+        assert.ok(content.includes(`<span class="game-tile-name">${name}</span>`));
+    }
+    assert.match(tiles[0][2], /<svg class="game-tile-icon"[^>]*aria-hidden="true">/);
+    assert.match(tiles[1][2], /<img class="game-tile-icon" src="https:\/\/cirque\.alaug\.com\/apple-touch-icon\.png" alt="" width="72" height="72">/);
+});
+
+test('power-ups suppress pointer selection highlights while retaining keyboard focus', () => {
+    const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
+    assert.match(css, /\.power-up\s*\{[^}]*-webkit-tap-highlight-color:\s*transparent;[^}]*user-select:\s*none;/);
+    assert.match(css, /\.power-up:focus:not\(:focus-visible\)\s*\{\s*outline:\s*none;/);
+    assert.doesNotMatch(css, /\.power-up:(?:hover|active)/);
+    assert.match(css, /\.power-up:focus-visible\s*\{\s*outline:\s*2px solid/);
+});
+
+test('all screens use a fixed viewport and boards size to their available height', () => {
+    const html = fs.readFileSync(require.resolve('./index.html'), 'utf8');
+    const css = fs.readFileSync(require.resolve('./styles.css'), 'utf8');
+    assert.match(css, /html\s*\{[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none;/);
+    assert.match(css, /body\s*\{[^}]*position:\s*fixed;[^}]*height:\s*100dvh;[^}]*overflow:\s*hidden;[^}]*overscroll-behavior:\s*none;/);
+    assert.match(css, /\.screen\s*\{[^}]*height:\s*100%;[^}]*overflow:\s*clip;/);
+    assert.match(css, /\.screen-content\s*\{[^}]*flex:\s*1;[^}]*min-height:\s*0;/);
+    assert.match(css, /\.game-board-container\s*\{[^}]*min-height:\s*0;[^}]*container-type:\s*size;/);
+    assert.match(css, /\.tutorial-board-container\s*\{[^}]*min-height:\s*0;[^}]*container-type:\s*size;/);
+    assert.match(css, /\.game-board\.expanded\s*\{[^}]*100cqh/);
+    assert.match(html, /<div class="tutorial-board-container">\s*<div class="game-board"><\/div>\s*<\/div>/);
 });
 
 test('color changes randomly select any of the other available colors', () => {
@@ -364,7 +512,7 @@ test('a clear needs all required positions frozen in the correct colors at once'
     assert.equal(run.tap(2, 400), false);
     assert.equal(run.multiplier, 1);
     assert.equal(run.tap(1, 500), true);
-    assert.equal(run.score, 20);
+    assert.equal(run.score, 15);
     assert.equal(run.deadline, 20500);
     run.tick(1500);
     assert.equal(run.tap(0, 1500), false);
@@ -463,7 +611,7 @@ test('successive clears update the visible targets without replacing the board',
     now = 200;
     app.tap(3);
     assert.equal(run.clears, 2);
-    assert.equal(run.score, 15);
+    assert.equal(run.score, 10);
     assert.equal(miniCells[3].dataset.color, undefined);
     assert.equal(miniCells[0].dataset.color, 'orange');
     assert.equal(miniCells[4].dataset.color, 'green');
@@ -472,12 +620,15 @@ test('successive clears update the visible targets without replacing the board',
     assert.deepEqual(Array.from(view.cells), cells);
 });
 
-test('combos cap at x5; every fifth clear awards inventory and score 55 expands the board', () => {
+test('streak thresholds apply to the scoring clear and cap at x3 without capping the streak', () => {
     const run = newRun();
     run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
-    for (let i = 1; i <= 6; i++) {
+    const multipliers = [1, 1, 2, 2, 2, 3, 3, 3, 3];
+    for (let i = 1; i <= multipliers.length; i++) {
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
         for (const t of run.round.targets) run.tap(t.index, i * 100);
-        assert.equal(run.multiplier, Math.min(i, 5));
+        assert.equal(run.streak, i);
+        assert.equal(run.multiplier, multipliers[i - 1]);
     }
     assert.equal(run.score, 100);
     assert.deepEqual(run.inventory, { time: 6, skip: 6, thaw: 6 });
@@ -550,17 +701,68 @@ test('five targets must all be frozen in the right colors to clear and are recor
     assert.equal(JSON.parse(h.stored.get('hexaStats')).mostHexagonsInMatch, 5);
 });
 
-test('speed cutoff uses elapsed round time, not remaining time', () => {
-    for (const [elapsed, multiplier] of [[10000, 2], [10001, 1]]) {
+test('slow clean clears, natural thawing, time and thaw boosters preserve the streak', () => {
+    for (const elapsed of [10000, 10001, 20001]) {
         const run = newRun();
         run.tap(0, 0);
-        run.inventory.time++;
+        run.tap(0, 0);
         run.use('time', 100);
         run.tick(elapsed);
-        run.round.targets[0].color = run.round.tiles[0].color;
-        assert.equal(run.tap(0, elapsed), true);
-        assert.equal(run.multiplier, multiplier);
+        for (const target of run.round.targets) {
+            run.round.tiles[target.index].color = target.color;
+            run.round.tiles[target.index].nextChange = 100000;
+        }
+        assert.equal(run.tap(0, elapsed), false);
+        run.tick(elapsed + RULES.freeze);
+        assert.equal(run.streak, 2);
+        assert.equal(run.tap(0, elapsed + RULES.freeze), false);
+        assert.equal(run.use('thaw', elapsed + RULES.freeze), true);
+        assert.equal(run.streak, 2);
+        assert.equal(run.tap(0, elapsed + RULES.freeze), false);
+        assert.equal(run.tap(1, elapsed + RULES.freeze), true);
+        assert.equal(run.streak, 3);
+        assert.equal(run.multiplier, 2);
+        assert.equal(run.score, 20);
     }
+});
+
+test('wrong position or color resets immediately; the dirty clear cannot restart the streak', () => {
+    for (const wrongIndex of [0, 2]) {
+        const run = newRun();
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+        for (let i = 0; i < 3; i++) {
+            for (const target of run.round.targets) run.tap(target.index, 0);
+        }
+        if (wrongIndex === 0) run.round.tiles[0].color = 1;
+        assert.equal(run.tap(wrongIndex, 0), false);
+        assert.equal(run.streak, 0);
+        assert.equal(run.multiplier, 1);
+        run.round.tiles[0].color = 0;
+        run.tap(0, 0);
+        assert.equal(run.tap(1, 0), true);
+        assert.equal(run.streak, 0);
+        assert.equal(run.score, 25);
+        run.tap(0, 0);
+        assert.equal(run.tap(1, 0), true);
+        assert.equal(run.streak, 1);
+    }
+});
+
+test('skip and timeout reset a built streak; a new run starts at zero', () => {
+    for (const action of ['skip', 'timeout']) {
+        const run = newRun();
+        run.round.tiles.forEach(tile => { tile.nextChange = 100000; });
+        for (let i = 0; i < 3; i++) {
+            for (const target of run.round.targets) run.tap(target.index, 0);
+        }
+        if (action === 'skip') assert.equal(run.use('skip', 0), true);
+        else assert.equal(run.tap(0, run.deadline), false);
+        assert.equal(run.streak, 0);
+        assert.equal(run.multiplier, 1);
+        assert.equal(run.score, 20);
+    }
+    assert.equal(newRun().streak, 0);
+    assert.equal(newRun().multiplier, 1);
 });
 
 test('only usable boosters spend stock; skips do not score and expired sessions reject input', () => {
@@ -714,6 +916,8 @@ test('game starts its color cycles and countdown after the final entrance tile c
     assert.equal(run.deadline, RULES.round + 1295);
     assert.equal(run.round.tiles[0].nextChange, firstChangeAt + 1295);
     assert.equal(gameTime.textContent, 20);
+    assert.equal(gameCombo.textContent, 'Streak 0 \u00b7 1\u00d7');
+    assert.equal(gameCombo.hidden, false);
 
     app.refresh(app.gameReadyAt - 1);
     assert.equal(run.round.tiles[0].color, 0);

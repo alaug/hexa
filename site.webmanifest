@@ -1,8 +1,13 @@
 {
     "name": "Hexa",
     "short_name": "Hexa",
+    "id": "./",
     "start_url": "./",
+    "scope": "./",
+    "display": "standalone",
+    "description": "A fast-paced color-matching hexagon puzzle game.",
     "background_color": "#ffffff",
+    "theme_color": "#2a9d8f",
     "icons": [
         {
             "src": "android-chrome-192x192.png",

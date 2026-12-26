@@ -28,6 +28,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 * Supporting screens: `Stats`, `Tutorial`, and `More` (settings/about).  
 * Responsive layout and dual input support (touch gestures for mobile browsers, mouse/pointer clicks for desktop browsers).  
 * Client-side persistence (`localStorage` / IndexedDB) for high scores, stats, and power-up inventory.
+* Installable Progressive Web App (PWA) with offline gameplay after the first successful online visit.
 
 ## **Out of Scope (Phase 1\)**
 
@@ -71,7 +72,7 @@ Hexa is a fast-paced, minimalist color-matching hexagon puzzle game. Players rac
 ## **FR-4: Timer, Scoring & Combo Multipliers**
 
 * **Round Timer (`Time`):** Positioned top-left. Starts at `20` seconds at the beginning of each round and counts down in 1-second increments. Completing a round resets the timer to `20`. Reaching `0` ends the session (unless extended with `+Time`).  
-* **Score & Multipliers (`Score`):** Positioned top-right in a fixed HUD column throughout play, game over, and restart, even when the target indicator is hidden. Starts at `0`. Consecutive fast/accurate round clears activate and escalate a combo multiplier (`x2`, `x3`, etc.) displayed directly beneath the score. Missing/failing or timing out resets the multiplier to `x1`.
+* **Score, Streak & Multipliers (`Score`):** Positioned top-right in a fixed HUD column throughout play, game over, and restart, even when the target indicator is hidden. Score starts at `0`; the streak and multiplier are always displayed beneath it, starting at `Streak 0 · 1×`. Inspired by Cirque, three consecutive mistake-free round clears earn `2×` points and six earn `3×` (the maximum), including the clear that reaches each threshold. No speed requirement applies. A wrong freeze, skip, or timeout resets the streak to `0` and multiplier to `1×`. A round containing a wrong freeze earns base points and does not build a streak. Natural thawing, `+Time`, and `Thaws` do not reset it.
 
 ## **FR-5: Power-Ups / Boosters (Bottom Action Bar)**
 
@@ -79,14 +80,16 @@ A fixed 3-column bar at the bottom of the gameplay screen separated by thin vert
 
 Each new game, including replay, resets all three power-up counts to `5`. Counts are persisted during play.
 
+Selecting a power-up does not show a selection highlight or select its text; keyboard focus remains visible.
+
 * **`+Time`**: Adds bonus seconds to the active round timer.
 * **`Skips`**: Skips the current target/round and advances to a new target without ending the run.
 * **`Thaws`**: Unfreezes/unlocks frozen hexagon tiles.
 
 ## **FR-6: Supporting Screens**
 
-* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, Power-Ups Used, Games Without Extras, Days Since Last Game, and Most Hexagons in a Match. Games Without Extras counts starts that never use a booster, including abandoned runs; using a booster removes that run from the count. Days Since Last Game uses local calendar days since the latest Play start and shows a dash until a game is started. Most Hexagons in a Match is the largest number of distinct hexagons still selected (frozen) when a player successfully matches a pattern; unsuccessful matches and tutorial practice do not count. It starts at 0.
-* **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, version/credits, and the Games tab. Selecting a Games tile does not leave a selection highlight; keyboard focus remains visible.
+* **`Stats`:** Displays persisted metrics including High Score, Games Played, Rounds Cleared, Highest Multiplier Achieved, Longest Streak, Power-Ups Used, Games Without Extras, Days Since Last Game, and Most Hexagons in a Match. Longest Streak records the all-time largest number of consecutive mistake-free round clears in Play, without the multiplier's cap. It is saved on each record-breaking clear, survives streak breaks and new games, excludes tutorial practice, starts at 0 for new or older saves, and is cleared by Reset Stats. Games Without Extras counts starts that never use a booster, including abandoned runs; using a booster removes that run from the count. Days Since Last Game uses local calendar days since the latest Play start and shows a dash until a game is started. Most Hexagons in a Match is the largest number of distinct hexagons still selected (frozen) when a player successfully matches a pattern; unsuccessful matches and tutorial practice do not count. It starts at 0.
+* **`More`:** Houses colorblind-friendly mode (optional symbol/pattern overlays on the 5 colors), reset stats option, version/credits, and the Games tab. The Show color symbols checkbox and Reset stats button are hidden by default; enable them independently with `?symbols=true` and `?resetStats=true` (or combine them as `?symbols=true&resetStats=true`). A bare flag or value `1` also enables a control; `false` and `0` do not. `showSymbols`/`showColorSymbols` (also hyphenated) are aliases for `symbols`; `showResetStats` (also hyphenated), `reset-stats`, and `reset` are aliases for `resetStats`. Hiding the checkbox does not disable a saved symbol preference, and resetting stats preserves settings and boosters. The Games tab links to Squared and Cirque in new tabs. Selecting a Games tile does not leave a selection highlight; keyboard focus remains visible.
 
 ### **FR-6.1: Interactive Tutorial Experience**
 
@@ -107,7 +110,8 @@ Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive m
 | Category | Requirement |
 | :---- | :---- |
 | **Browser Support** | Latest 2 major versions of Google Chrome, Apple Safari (macOS & iOS), Mozilla Firefox, and Microsoft Edge. |
-| **Deployment Consistency** | Keep the `v` query parameter on the stylesheet and both game scripts in `index.html` synchronized; increment it when HTML, CSS, or JavaScript changes are deployed so cached assets cannot break initialization. |
+| **Deployment Consistency** | Keep the `v` query parameter on the stylesheet and all scripts in `index.html` synchronized with `VERSION` in `sw.js`; increment it whenever the app shell (HTML, CSS, JavaScript, manifest, or icons) changes. Deploy these files together so cached assets cannot break initialization. |
+| **PWA & Offline Support** | Serve over HTTPS (localhost works for development). Browsers that support installation can install Hexa from their browser menu; on iOS, use Share > Add to Home Screen. After a successful online visit and service-worker activation, reopen or reload to play offline, including Play, Stats, Tutorial, and More. External Games links still require a connection. Updates are downloaded in the background and activate after all existing Hexa windows close, preserving active games. Browsers without service-worker support retain normal online gameplay. |
 | **Responsiveness & Input** | Fluidly adapts from mobile portrait viewports (`320px–430px` wide) to desktop screens (centered mobile-style playfield with clean whitespace). All screens fit the visible viewport without page or screen scrolling, including on short landscape displays. Supports unified Pointer Events (touch and mouse) with `touch-action: manipulation` to prevent accidental double-tap zoom or text selection. |
 | **Performance** | Smooth 60 FPS rendering for diagonal color-wipe animations and board expansion using HTML5 Canvas, SVG, or WebGL. Initial page load under 2 seconds (\< 2 MB total bundle). |
 | **State Persistence** | Save high scores, stats, settings, and power-up balances locally via `localStorage` or IndexedDB. |
@@ -118,7 +122,6 @@ Observed in `IMG_0864.MOV`, the tutorial is a guided, low-friction interactive m
 The following mechanics require confirmation and design tuning during implementation:
 
 2. **Thaw Duration & Power-Up Interaction:** What is the exact automatic thaw timer (in seconds/milliseconds), and what is the exact function of the `Thaws` power-up relative to automatic thawing (e.g., instant thaw override or unfreezing specific hazard tiles)?  
-3. **Scoring & Multiplier Formula:** What is the exact base-point calculation per round, and what speed/streak thresholds trigger `x2`, `x3`, and higher multipliers?  
 4. **Grid Expansion Thresholds:** Does the 7-to-19 hexagon expansion trigger strictly at Score 55 or after a fixed number of rounds, and is there a third expansion tier (e.g., 37 hexagons)?  
 5. **Power-Up Replenishment:** How do players earn additional `+Time`, `Skips`, and `Thaws` (e.g., milestone rewards, daily bonuses, or starting grants)?
 
@@ -126,8 +129,9 @@ The following mechanics require confirmation and design tuning during implementa
 
 * Unfrozen tiles change every 1.8 seconds to a randomly selected different color from the five-color palette, with staggered starts. Matching a pattern preserves each tile's independent change schedule. A tap locks the incoming color during a wipe. A freeze lasts 3.5 seconds; tapping again renews it.
 * Each board tile and home-screen hexagon color wipe independently chooses one of six edge-to-edge paths aligned with the three pairs of parallel hexagon edges.
+* On game entrance and board expansion, each main-board hexagon wipes from white to its color using the gameplay color-change animation, in staggered order. The miniature target indicator fades in. Color cycles and the countdown begin after the initial main-board entrance finishes.
 * Home-screen SVG wipes animate a clip path relative to each polygon's fill box instead of a CSS gradient mask, keeping the diagonal transition smooth on mobile browsers. Wipes last 330 ms and respect reduced-motion preferences.
 * The first two clears require one target each; subsequent rounds on the 7-tile board require two simultaneous matches. At scores of 55 or more, a new round uses the 19-tile board and randomly requires two to five simultaneous matches. There is no third tier.
-* A clear earns 5 points times the multiplier. Consecutive mistake-free clears within 10 seconds earn x1, x2, and so on up to x5. A wrong freeze, slow clear, skip, or timeout breaks the combo. Wrong freezes do not subtract time.
+* A clear earns 5 points times the streak-dependent multiplier: x1 for streaks 0–2, x2 for 3–5, and x3 for 6 or more. Each mistake-free clear increments the streak before points are awarded, regardless of elapsed round time. A wrong freeze, skip, or timeout breaks the streak; a round with a wrong freeze does not start a new streak. Natural thawing, +Time, and Thaws preserve it. Wrong freezes do not subtract time.
 * First-time inventory is 0 +Time, 3 Skips, and 14 Thaws. +Time adds 10 seconds; Skip starts a new 20-second round without points; Thaw releases all frozen tiles and is not spent on an empty board. Every fifth clear in one run grants one of each booster. Balances carry over between runs.
 * Games Played counts starts (including abandoned runs). Clears, score records, and booster usage are saved as they happen. Tutorial practice never spends inventory or changes stats. Games Without Extras is updated immediately when a run first spends a booster; subsequent boosters in that run do not change it again. For older saved stats, prior games are counted as booster-free only if the old stats show that no booster was ever used; otherwise their booster-free status is unknown and starts at zero for new games. The date of older games is unavailable and is shown as a dash until a new game starts. Older Most Hexagons in a Match values based on board size are discarded because historical selections were not recorded.

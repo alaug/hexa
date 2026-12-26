@@ -53,6 +53,7 @@ body {
     max-width: 500px;
     margin: 0 auto;
     overflow: hidden;
+    overflow: clip;
 }
 
 #screens {
@@ -140,6 +141,7 @@ body {
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    overflow: clip;
     opacity: 0;
     visibility: hidden;
     transition: opacity 0.3s ease, visibility 0.3s ease, transform 0.3s ease;
@@ -193,6 +195,7 @@ body {
 }
 
 .logo-title {
+    font-size: 42px;
     opacity: 1;
     -webkit-mask-image: linear-gradient(to right, #000 50%, transparent 50%);
     mask-image: linear-gradient(to right, #000 50%, transparent 50%);
@@ -941,15 +944,18 @@ body {
     cursor: pointer;
     padding: 10px 15px;
     border-radius: 8px;
-    transition: background-color 0.2s ease;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    user-select: none;
 }
 
-.power-up:hover {
-    background-color: rgba(42, 157, 143, 0.1);
+.power-up:focus:not(:focus-visible) {
+    outline: none;
 }
 
-.power-up:active {
-    background-color: rgba(42, 157, 143, 0.2);
+.power-up:focus-visible {
+    outline: 2px solid var(--primary-color);
+    outline-offset: 2px;
 }
 
 .power-up.disabled {
@@ -1073,7 +1079,7 @@ body {
     .game-stat { flex-direction: column; align-items: center; gap: 0; }
     .game-stat .stat-value { margin: 0; }
     #game-time.urgent { color: #b23224; }
-    #game-combo { color: var(--secondary-color); }
+    #game-combo { color: var(--secondary-color); font-size: .75rem; white-space: nowrap; }
     .game-board, .pattern-indicator {
         --w: min(24vw, 90px, calc((100cqh - 2 * var(--gap)) / 2.8868));
         --gap: 5px;
@@ -1104,7 +1110,7 @@ body {
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
     }
-    .tile::before, .tile.wiping::after {
+    .tile::before, .tile.wiping::after, .game-board .tile.entering::after {
         content: '';
         position: absolute;
         inset: var(--rim);
@@ -1153,10 +1159,6 @@ body {
         from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
         to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
     }
-    @keyframes tile-enter-wipe {
-        from { -webkit-mask-position: var(--wipe-from, 0% 0%); mask-position: var(--wipe-from, 0% 0%); }
-        to { -webkit-mask-position: var(--wipe-to, 100% 100%); mask-position: var(--wipe-to, 100% 100%); }
-    }
     .tile.entering {
         pointer-events: none;
         animation: tile-enter var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
@@ -1165,13 +1167,9 @@ body {
         animation: none;
     }
     .game-board .tile.entering::after {
-        content: '';
-        position: absolute;
-        inset: 0;
         z-index: 2;
-        background: var(--background);
-        clip-path: var(--hex);
-        animation: tile-enter-wipe var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
+        background: #fff;
+        animation: tile-wipe var(--entrance-duration, 450ms) ease-out var(--entrance-delay) both;
     }
     @keyframes tile-enter {
         from { opacity: 0; }
@@ -1201,7 +1199,7 @@ body {
     .power-up:disabled { opacity: .45; cursor: default; }
     #game-result, #tutorial-screen .screen-content { text-align: center; }
     #game-result p { margin: 1em 0; }
-    #tutorial-screen .screen-content { display: flex; flex-direction: column; }
+    #tutorial-screen .screen-content { position: relative; display: flex; flex-direction: column; }
     #tutorial-prompt { margin: 0; }
     #tutorial-screen .pattern-indicator { margin: 8px auto; }
     .tutorial-board-container {
@@ -1265,15 +1263,20 @@ body {
     .section-title { margin-bottom: 12px; }
     .theme-options { gap: 10px; }
     .theme-option { padding: 10px; }
-    @media (max-height: 650px) {
-        .screen-header { padding: 12px 20px; }
-        .screen-content { padding: 12px 20px; }
-        #home-screen { padding: 16px 20px; }
-        .logo-container { margin-bottom: 24px; }
+    @media (max-height: 850px) {
         .stats-container { gap: 10px; }
         .stat-card { padding: 14px 10px; }
         .stat-value { font-size: 26px; margin-bottom: 4px; }
         .stat-label { font-size: 12px; }
+    }
+    @media (max-height: 650px) {
+        .stat-card { padding: 10px 8px; }
+        .stat-value { font-size: 24px; }
+        .stat-label { font-size: 11px; }
+        .screen-header { padding: 12px 20px; }
+        .screen-content { padding: 12px 20px; }
+        #home-screen { padding: 16px 20px; }
+        .logo-container { margin-bottom: 24px; }
         .game-header { padding-top: 8px; }
         .game-board-container { padding: 10px; }
         .more-tabs { margin-bottom: 12px; padding-bottom: 6px; }
@@ -1291,7 +1294,7 @@ body {
         #home-screen { padding: 10px 20px; }
         .logo-container { margin-bottom: 12px; }
         .hex-icon { width: 50px; height: 50px; }
-        .logo-title { font-size: 32px !important; }
+        .logo-title { font-size: 32px; }
         .menu { width: 160px; grid-template-rows: 70px 70px 84px; column-gap: 6px; }
         .menu-item { padding: 12px 6px; gap: 4px; }
         .menu-item span { font-size: 14px; }
@@ -1323,8 +1326,16 @@ body {
         .game-settings { gap: 6px; }
         #reset-stats { padding: 6px 12px; }
     }
+    @media (max-height: 360px) {
+        .stats-container { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .stat-card { padding: 4px 6px; }
+        #tutorial-prompt { font-size: 14px; }
+        #tutorial-screen .pattern-indicator, .tutorial-board-container { margin-top: 2px; margin-bottom: 2px; }
+        .booster-guide { margin-top: 2px; font-size: .75rem; }
+    }
     @media (prefers-reduced-motion: reduce) {
         .tile.wiping::after { animation-duration: 1ms; }
+        .game-board .tile.entering::after { animation-duration: 1ms; animation-delay: 0ms; }
         .tile.entering { animation-duration: 1ms; animation-delay: 0ms; }
         .hex-wipe-overlay { animation-duration: 1ms; }
         .confetti-piece { animation-duration: 1ms; }
